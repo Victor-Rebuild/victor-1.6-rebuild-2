@@ -103,7 +103,6 @@ const Point2f FaceInfoScreenManager::kDefaultTextStartingLoc_pix = {0,10};
 const u32 FaceInfoScreenManager::kDefaultTextSpacing_pix = 11;
 const f32 FaceInfoScreenManager::kDefaultTextScale = 0.4f;
 
-bool isCheckingUpdate = false;
 bool isRestartRequired = false;
 
 bool isDeployed() {
@@ -121,36 +120,6 @@ bool checkAutoUpdatesOn() {
     return true;
   }
 }
-
-#ifndef STANDALONE_SIM
-bool needsUpdate() {
-  if (isDeployed()) {
-    return false;
-  }
-
-  if ((Util::FileUtils::ReadFile("/etc/rebuild-dev-or-indev") == "internal") || Util::FileUtils::FileExists("/etc/do-not-auto-update")) {
-    return false;
-  }
-
-  if (Util::FileUtils::FileExists("/run/rebuild/needs-update")) {
-    isCheckingUpdate = false;
-    return true;
-  } else if (Util::FileUtils::FileExists("/run/rebuild/dont-need-update")) {
-    isCheckingUpdate = false;
-    return false;
-  } else if (!Util::FileUtils::FileExists("/run/rebuild/needs-update") &&
-            !Util::FileUtils::FileExists("/run/rebuild/dont-need-update"))
-  {
-    if (!isCheckingUpdate) {
-      (void)system("systemctl start update-engine-rebuild-check.service &");
-      isCheckingUpdate = true;
-    }
-    return needsUpdate();
-  } else {
-    return false;
-  }
-}
-#endif
 
 bool namedRobot() {
   if (Util::FileUtils::FileExists("/data/data/customBotName") ||
@@ -231,11 +200,6 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
 
   _context = context;
   _animationStreamer = animStreamer;
-
-  // osstate is useful
-#ifndef STANDALONE_SIM
-  auto osstate = OSState::getInstance();
-#endif
 
   // allow us to send debug info out to the web server
   _webService = context->GetWebService();
@@ -373,8 +337,6 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
   // Update related things
   ADD_SCREEN_WITH_COLORED_TEXT(AutoUpdates, AutoUpdates, {ColoredTextLine("UPDATE SETTINGS", NamedColors::GREEN)});
   ADD_SCREEN_WITH_COLORED_TEXT(DisableAutoUpdates, DisableAutoUpdates, {ColoredTextLine(checkAutoUpdatesOn() ? "DISABLE UPDATES?" : "ENABLE UPDATES?", NamedColors::GREEN)});
-  ADD_SCREEN(UpdateRebuild, UpdateRebuild);
-  ADD_SCREEN(Updating, Updating);
   // end rebuild custom screens
 
   ADD_SCREEN_WITH_COLORED_TEXT(UserDataSubmenu, UserDataSubmenu, ColoredTextLine("DATA OPTIONS", NamedColors::GREEN));
@@ -714,25 +676,9 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
   };
   ADD_MENU_ITEM(AutoUpdates, "BACK", ConfigurationSubmenu2);
   ADD_MENU_ITEM(AutoUpdates, checkAutoUpdatesOn() ? "DISABLE UPDATING" : "ENABLE UPDATING", DisableAutoUpdates);
-  ADD_MENU_ITEM(AutoUpdates, "CHECK FOR UPDATES", UpdateRebuild);
   ADD_MENU_ITEM(DisableAutoUpdates, "BACK", AutoUpdates);
   ADD_MENU_ITEM_WITH_ACTION(DisableAutoUpdates, "CONFIRM", confirmAutoUpdates);
   DISABLE_TIMEOUT(AutoUpdates);
-
-  auto prepareUpdateRebuild = [this]() {
-    DrawUpdatePrompt();
-  };
-  SET_ENTER_ACTION(UpdateRebuild, prepareUpdateRebuild);
-  ADD_MENU_ITEM(UpdateRebuild, "BACK", AutoUpdates);
-
-  auto updateRebuild = [this]() {
-    DrawUpdate();
-  };
-  if (osstate->IsWallTimeSynced() && osstate->IsValidIPAddress(osstate->GetIPAddress()) && needsUpdate()) {
-    ADD_MENU_ITEM(UpdateRebuild, "UPDATE", Updating);
-  }
-  SET_ENTER_ACTION(Updating, updateRebuild);
-  DISABLE_TIMEOUT(Updating);
 #endif
 
   // Sleep settings
@@ -963,7 +909,6 @@ bool FaceInfoScreenManager::IsActivelyDrawingToScreen() const
     case ScreenName::None:
     case ScreenName::Pairing:
     case ScreenName::ToggleMute:
-    case ScreenName::Updating:
     case ScreenName::AlexaNotification:
     case ScreenName::SelfTestRunning:
       return false;
@@ -2232,65 +2177,6 @@ void FaceInfoScreenManager::DrawMuteAnimation()
                                             shouldOverrideEyeHue, shouldRenderInEyeHue);
 
 }
-
-#ifndef STANDALONE_SIM
-void FaceInfoScreenManager::DrawUpdatePrompt()
-{
-  auto osstate = OSState::getInstance();
-
-  if (osstate->IsWallTimeSynced()) {
-    (void)system("systemctl start update-engine-rebuild-check.service &");
-  }
-
-  if (osstate->IsWallTimeSynced() && osstate->IsValidIPAddress(osstate->GetIPAddress()) && needsUpdate()) {
-    const std::string okToUpdate = "UPDATE REBUILD?";
-
-    const std::string currOSVer = IsXray() ? "CURR: " + osstate->GetOSBuildVersion() : "CURRENT: " + osstate->GetOSBuildVersion();
-
-    std::string targetOSVer = IsXray() ? "TARG: " : "TARGET: ";
-
-    if (Util::FileUtils::FileExists("/run/rebuild/target-ver")) {
-      targetOSVer = targetOSVer + Util::FileUtils::ReadFile("/run/rebuild/target-ver");
-    } else { // We shouldn't get here
-      targetOSVer = targetOSVer + "UNDEFINED";
-    }
-
-    const std::string changelogs = "CHANGELOGS:";
-
-    const std::string changelog_url = "anki2.ca/1.6/c";
-
-    ColoredTextLines lines = {{{okToUpdate, NamedColors::GREEN}},
-                              {},
-                              {currOSVer},
-                              {targetOSVer},
-                              {changelogs},
-                              {changelog_url},
-                            };
-
-    DrawTextOnScreen(lines);
-  } else {
-    const std::string upToDate = "REBUILD UP TO DATE";
-    const std::string niceDay = "HAVE A NICE DAY";
-    ColoredTextLines lines = {{{upToDate, NamedColors::GREEN}},
-                              {},
-                              {{niceDay, NamedColors::GREEN}},
-                            };
-    DrawTextOnScreen(lines);
-  }
-}
-
-void FaceInfoScreenManager::DrawUpdate()
-{
-  (void)system("systemctl start update-engine-rebuild-victor-only && reboot");
-  const std::string animName = "anim_pairing_icon_update";
-  const bool shouldInterrupt = true;
-  const bool shouldOverrideEyeHue = true;
-  const bool shouldRenderInEyeHue = false;
-  _animationStreamer->SetStreamingAnimation(animName, 0, 0, 0, shouldInterrupt,
-                                      shouldOverrideEyeHue, shouldRenderInEyeHue);
-
-}
-#endif
 
 void FaceInfoScreenManager::DrawAlexaNotification()
 {
