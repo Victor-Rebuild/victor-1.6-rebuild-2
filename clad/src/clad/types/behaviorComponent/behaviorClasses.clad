@@ -157,6 +157,9 @@ enum uint_8 BehaviorClass {
   EyeColor,
   EyeColorVoiceCommand,
 
+  // flipACoin
+  FlipACoin,
+
   // freeplay/putDownDispatch
   LookForFaceAndCube,
 

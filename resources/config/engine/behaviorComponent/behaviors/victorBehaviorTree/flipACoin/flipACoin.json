@@ -1,0 +1,6 @@
+{
+  "behaviorID": "FlipACoin",
+  "behaviorClass": "FlipACoin",
+
+  "associatedActiveFeature": "NoFeature"
+}

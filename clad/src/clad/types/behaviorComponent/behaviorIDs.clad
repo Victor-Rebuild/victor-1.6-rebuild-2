@@ -159,6 +159,9 @@ enum uint_16 BehaviorID {
   EmergencyModeOffCharger,
   EmergencyModeTriggerWord,
 
+  // victorBehaviorTree/flipACoin
+  FlipACoin,
+
   // victorBehaviorTree
   GlobalInterruptions,
   GreetAfterLongTime,
