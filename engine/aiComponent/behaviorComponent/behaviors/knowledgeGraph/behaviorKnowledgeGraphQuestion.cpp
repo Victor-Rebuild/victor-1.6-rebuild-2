@@ -148,7 +148,7 @@ namespace Anki
           return;
         }
       } else {
-        PRINT_NAMED_WARNING("BehaviorKnowledgeGraphQuestion", "Not generating TTS as this is a intent graph response");
+        PRINT_NAMED_INFO("BehaviorKnowledgeGraphQuestion", "Not generating TTS as this is a intent graph response");
       }
 
       auto callback = [this]()

@@ -80,8 +80,6 @@ enum uint_16 BehaviorID {
   SelfTestTouch,
 
   // devBehaviors
-  SnakeGame,
-  SnakeGameVictorScore,
   TestStackMonitors,
 
   // victorBehaviorTree/alexa
@@ -101,18 +99,17 @@ enum uint_16 BehaviorID {
   BlackJackRequestToPlayAgain,
   BlackJackTextToSpeech,
 
-  // victorBehaviorTree/character
+  // victorBehaviorTree/character/howOldAreYou
   HowOldAreYou,
   HowOldAreYouCounting,
+
+  // victorBehaviorTree/character
+  RespondToNameAndPronouns,
 
   // victorBehaviorTree/clock
   ShowWallTime,
   SingletonFindFaceInFrontWallTime,
   SingletonWallTimeCoordinator,
-
-  // victorBehaviorTree/date
-  ShowWallDate,
-  SingletonWallDateCoordinator,
 
   // victorBehaviorTree
   ComeHereVoiceCommand,
@@ -140,6 +137,10 @@ enum uint_16 BehaviorID {
   ListenForBeats,
   ListenForBeatsLong,
   ListenForBeatsVoiceCommand,
+
+  // victorBehaviorTree/date
+  ShowWallDate,
+  SingletonWallDateCoordinator,
 
   // victorBehaviorTree
   DefaultTextToSpeechLoop,
@@ -221,13 +222,6 @@ enum uint_16 BehaviorID {
   InitialPickupAnimation,
   InteractWithFaces,
 
-  // victorBehaviorTree/highLevelDelegates/rockPaperScissors
-  RockPaperScissors,
-  RockPaperScissorsChooseMovePrompt,
-  RockPaperScissorsTTSRock,
-  RockPaperScissorsTTSPaper,
-  RockPaperScissorsTTSScissors,
-
   // victorBehaviorTree/highLevelDelegates/investigateCube
   InteractWithStaticCube,
   InvestigateCubeConnectionGate,
@@ -236,9 +230,6 @@ enum uint_16 BehaviorID {
   PlaceCubeByCharger,
   RollBlockIfNotVertical,
   TurnToLastFace,
-
-  // victorBehaviorTree/highLevelDelegates
-  Keepaway,
 
   // victorBehaviorTree/highLevelDelegates/knowledgeGraph
   KnowledgeGraphQuestion,
@@ -257,9 +248,6 @@ enum uint_16 BehaviorID {
   MessagingPlaybackTTS,
   MessagingRecordTTS,
   PlaybackMessage,
-
-  // victorBehaviorTree/highLevelDelegates/nameVictor
-  RespondToNameAndPronouns,
 
   // victorBehaviorTree/highLevelDelegates
   NothingToDo_Idle,
@@ -296,6 +284,7 @@ enum uint_16 BehaviorID {
   FindCube,
   FindCubeAndThen,
   FindFacesFetchCube,
+  Keepaway,
   PlayRollBlock,
   PlayWithCube,
   PopAWheelie,
@@ -448,7 +437,6 @@ enum uint_16 BehaviorID {
   ReactToRobotOnFace,
   ReactToRobotOnSide,
   ReactToRobotShaken,
-  ReactToRobotShakenSnowGlobe,
   ReactToSoundAsleep,
   ReactToSoundAwake,
   ReactToSoundDirectionAsleep,
@@ -466,6 +454,13 @@ enum uint_16 BehaviorID {
   // victorBehaviorTree
   ResetSafely,
 
+  // victorBehaviorTree/rockPaperScissors
+  RockPaperScissors,
+  RockPaperScissorsChooseMovePrompt,
+  RockPaperScissorsTTSPaper,
+  RockPaperScissorsTTSRock,
+  RockPaperScissorsTTSScissors,
+
   // victorBehaviorTree/sdkBehaviors
   SDKDefault,
   SDKLock,
@@ -478,6 +473,12 @@ enum uint_16 BehaviorID {
   // victorBehaviorTree
   SingletonICantDoThat,
   SingletonPoweringRobotOff,
+
+  // victorBehaviorTree/snakeGame
+  SnakeGame,
+  SnakeGameVictorScore,
+
+  // victorBehaviorTree
   StayOnChargerUntilCharged,
 
   // victorBehaviorTree/takeAPhoto
@@ -523,7 +524,6 @@ enum uint_16 BehaviorID {
   // victorBehaviorTree/weather
   WeatherResponses,
   WeatherTextToSpeech,
-
 }
 
 }

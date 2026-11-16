@@ -22,7 +22,6 @@
 #include "engine/aiComponent/behaviorComponent/behaviors/animationWrappers/behaviorAnimSequenceWithObject.h"
 #include "engine/aiComponent/behaviorComponent/behaviors/animationWrappers/behaviorCountingAnimation.h"
 #include "engine/aiComponent/behaviorComponent/behaviors/animationWrappers/behaviorTextToSpeechLoop.h"
-#include "engine/aiComponent/behaviorComponent/behaviors/eyeColor/behaviorEyeColor.h"
 #include "engine/aiComponent/behaviorComponent/behaviors/attentionTransfer/behaviorAttentionTransferIfNeeded.h"
 #include "engine/aiComponent/behaviorComponent/behaviors/basicCubeInteractions/behaviorCubeDrive.h"
 #include "engine/aiComponent/behaviorComponent/behaviors/basicCubeInteractions/behaviorPickUpCube.h"
@@ -114,6 +113,7 @@
 #include "engine/aiComponent/behaviorComponent/behaviors/dispatch/behaviorDispatcherStrictPriorityWithCooldown.h"
 #include "engine/aiComponent/behaviorComponent/behaviors/exploring/behaviorExploring.h"
 #include "engine/aiComponent/behaviorComponent/behaviors/exploring/behaviorExploringExamineObstacle.h"
+#include "engine/aiComponent/behaviorComponent/behaviors/eyeColor/behaviorEyeColor.h"
 #include "engine/aiComponent/behaviorComponent/behaviors/eyeColor/behaviorEyeColorVoiceCommand.h"
 #include "engine/aiComponent/behaviorComponent/behaviors/freeplay/putDownDispatch/behaviorLookForFaceAndCube.h"
 #include "engine/aiComponent/behaviorComponent/behaviors/freeplay/userInteractive/behaviorFistBump.h"
@@ -292,15 +292,15 @@ ICozmoBehaviorPtr BehaviorFactory::CreateBehavior(const Json::Value& config)
       break;
     }
     
-    case BehaviorClass::EyeColor:
-    {
-      newBehavior = ICozmoBehaviorPtr(new BehaviorEyeColor(config));
-      break;
-    }
-    
     case BehaviorClass::AttentionTransferIfNeeded:
     {
       newBehavior = ICozmoBehaviorPtr(new BehaviorAttentionTransferIfNeeded(config));
+      break;
+    }
+    
+    case BehaviorClass::CubeDrive:
+    {
+      newBehavior = ICozmoBehaviorPtr(new BehaviorCubeDrive(config));
       break;
     }
     
@@ -448,6 +448,12 @@ ICozmoBehaviorPtr BehaviorFactory::CreateBehavior(const Json::Value& config)
       break;
     }
     
+    case BehaviorClass::RespondToNameAndPronouns:
+    {
+      newBehavior = ICozmoBehaviorPtr(new BehaviorRespondToNameAndPronouns(config));
+      break;
+    }
+
     case BehaviorClass::CoordinateGlobalInterrupts:
     {
       newBehavior = ICozmoBehaviorPtr(new BehaviorCoordinateGlobalInterrupts(config));
@@ -502,9 +508,15 @@ ICozmoBehaviorPtr BehaviorFactory::CreateBehavior(const Json::Value& config)
       break;
     }
     
-    case BehaviorClass::CubeDrive:
+    case BehaviorClass::DisplayWallDate:
     {
-      newBehavior = ICozmoBehaviorPtr(new BehaviorCubeDrive(config));
+      newBehavior = ICozmoBehaviorPtr(new BehaviorDisplayWallDate(config));
+      break;
+    }
+
+    case BehaviorClass::WallDateCoordinator:
+    {
+      newBehavior = ICozmoBehaviorPtr(new BehaviorWallDateCoordinator(config));
       break;
     }
 
@@ -826,6 +838,12 @@ ICozmoBehaviorPtr BehaviorFactory::CreateBehavior(const Json::Value& config)
       break;
     }
     
+    case BehaviorClass::EyeColor:
+    {
+      newBehavior = ICozmoBehaviorPtr(new BehaviorEyeColor(config));
+      break;
+    }
+
     case BehaviorClass::EyeColorVoiceCommand:
     {
       newBehavior = ICozmoBehaviorPtr(new BehaviorEyeColorVoiceCommand(config));
@@ -922,12 +940,6 @@ ICozmoBehaviorPtr BehaviorFactory::CreateBehavior(const Json::Value& config)
       break;
     }
     
-    case BehaviorClass::RespondToNameAndPronouns:
-    {
-      newBehavior = ICozmoBehaviorPtr(new BehaviorRespondToNameAndPronouns(config));
-      break;
-    }
-
     case BehaviorClass::ObservingLookAtFaces:
     {
       newBehavior = ICozmoBehaviorPtr(new BehaviorObservingLookAtFaces(config));
@@ -1143,11 +1155,13 @@ ICozmoBehaviorPtr BehaviorFactory::CreateBehavior(const Json::Value& config)
       newBehavior = ICozmoBehaviorPtr(new BehaviorPromptUserForVoiceCommand(config));
       break;
     }
+
     case BehaviorClass::RockPaperScissors:
     {
       newBehavior = ICozmoBehaviorPtr(new BehaviorRockPaperScissors(config));
       break;
     }
+
     case BehaviorClass::SDKInterface:
     {
       newBehavior = ICozmoBehaviorPtr(new BehaviorSDKInterface(config));
@@ -1214,12 +1228,6 @@ ICozmoBehaviorPtr BehaviorFactory::CreateBehavior(const Json::Value& config)
       break;
     }
     
-    case BehaviorClass::DisplayWallDate:
-    {
-      newBehavior = ICozmoBehaviorPtr(new BehaviorDisplayWallDate(config));
-      break;
-    }
-
     case BehaviorClass::ProceduralClock:
     {
       newBehavior = ICozmoBehaviorPtr(new BehaviorProceduralClock(config));
@@ -1238,12 +1246,6 @@ ICozmoBehaviorPtr BehaviorFactory::CreateBehavior(const Json::Value& config)
       break;
     }
     
-    case BehaviorClass::WallDateCoordinator:
-    {
-      newBehavior = ICozmoBehaviorPtr(new BehaviorWallDateCoordinator(config));
-      break;
-    }
-
     case BehaviorClass::UserDefinedBehaviorSelector:
     {
       newBehavior = ICozmoBehaviorPtr(new BehaviorUserDefinedBehaviorSelector(config));
