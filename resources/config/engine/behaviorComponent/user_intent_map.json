@@ -387,6 +387,10 @@
     {
       "cloud_intent": "intent_snake_victor_score",
       "user_intent": "snake_victor_score"
+    },
+    {
+      "cloud_intent": "intent_flip_a_coin",
+      "user_intent": "flip_a_coin"
     }
   ],
 

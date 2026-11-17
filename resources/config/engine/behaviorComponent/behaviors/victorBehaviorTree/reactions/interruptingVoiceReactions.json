@@ -33,6 +33,7 @@
     "KnowledgeGraphQuestion",
     "RespondToRenameFace", // not actually a voice command, but is paired with MeetVictor so I'm putting it here
     "MeetVictor",
+    "FlipACoin",
     "PowerRobotOff",
     "RespondToNameAndPronouns",
     "ReactToAffirmative", // must come somewhere after blackjack or other behaviors which use the affirmative intent

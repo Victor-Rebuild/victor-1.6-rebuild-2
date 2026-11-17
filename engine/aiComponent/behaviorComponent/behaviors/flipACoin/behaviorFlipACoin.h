@@ -49,9 +49,9 @@ private:
   struct InstanceConfig {
     InstanceConfig(const Json::Value& config);
     std::shared_ptr<IBEICondition> activateBehaviorCondition;
-    std::string powerOffAnimName;
 
     std::shared_ptr<BehaviorTextToSpeechLoop>          ttsBehavior;
+    std::shared_ptr<BehaviorTextToSpeechLoop> rockPaperScissorsVectorResponseBehavior;
   };
 
   struct DynamicVariables {

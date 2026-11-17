@@ -68,15 +68,17 @@ void BehaviorFlipACoin::InitBehavior()
                                   BEHAVIOR_CLASS(TextToSpeechLoop),
                                   _iConfig.ttsBehavior );
 
+  BC.FindBehaviorByIDAndDowncast( BEHAVIOR_ID(KnowledgeGraphTTS),
+                                  BEHAVIOR_CLASS(TextToSpeechLoop),
+                                  _iConfig.rockPaperScissorsVectorResponseBehavior );
 }
 
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 bool BehaviorFlipACoin::WantsToBeActivatedBehavior() const
 {
-  // auto& uic = GetBehaviorComp<UserIntentComponent>();
-  // return uic.IsUserIntentPending(USER_INTENT(victor_reboot)) || uic.IsUserIntentPending(USER_INTENT(victor_shutdown)) || uic.IsUserIntentPending(USER_INTENT(victor_shutdown_satisfied));
-  return true;
+  auto& uic = GetBehaviorComp<UserIntentComponent>();
+  return uic.IsUserIntentPending(USER_INTENT(flip_a_coin));
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -102,23 +104,15 @@ void BehaviorFlipACoin::GetBehaviorJsonKeys(std::set<const char*>& expectedKeys)
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 void BehaviorFlipACoin::OnBehaviorActivated()
 {
-  // UserIntentComponent& uic = GetBehaviorComp<UserIntentComponent>();
-  // UserIntentPtr intentDataReboot   = uic.GetUserIntentIfActive(USER_INTENT(victor_reboot));
-  // UserIntentPtr intentDataShutdown = uic.GetUserIntentIfActive(USER_INTENT(victor_shutdown));
-  // UserIntentPtr intentDataShutdownSatisfied = uic.GetUserIntentIfActive(USER_INTENT(victor_shutdown_satisfied));
-
-  // reset dynamic variables
   _dVars = DynamicVariables();
-
-  // if (intentDataShutdown || intentDataShutdownSatisfied) {
-  //   _dVars.isShutdown = true;
-  // } else if (intentDataReboot) {
-  //   _dVars.isShutdown = false;
-  // }
-
-  // if (intentDataShutdownSatisfied) {
+  CompoundActionSequential *messageAnimation = new CompoundActionSequential();
+  messageAnimation->AddAction(new TriggerLiftSafeAnimationAction(AnimationTrigger::KnowledgeGraphGetIn), true);
+  messageAnimation->AddAction(new TriggerLiftSafeAnimationAction(AnimationTrigger::KnowledgeGraphSearchingGetIn), true);
+  messageAnimation->AddAction(new TriggerLiftSafeAnimationAction(AnimationTrigger::KnowledgeGraphSearching), true);
+  messageAnimation->AddAction(new TriggerLiftSafeAnimationAction(AnimationTrigger::KnowledgeGraphSearchingGetOutSuccess), true);
+  DelegateIfInControl(messageAnimation, [this]() {
     TransitionToCharger();
-  // }
+  });
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -131,11 +125,11 @@ void BehaviorFlipACoin::TransitionToCharger()
 {
   auto milliseconds = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
   unsigned int randSeed = static_cast<unsigned int>(milliseconds);
-  srand(randSeed);
-  bool isHeads = rand() % 1;
-  _iConfig.ttsBehavior->SetTextToSay( isHeads ? "Flipped Heads" : "Flipped Tails" );
+  GetRNG().SetSeed("BehaviorFlipACoin", randSeed);
+  bool isHeads = GetRNG().RandBool();
+  _iConfig.rockPaperScissorsVectorResponseBehavior->SetTextToSay( isHeads ? "Flipped Heads" : "Flipped Tails" );
 
-  DelegateIfInControl(_iConfig.ttsBehavior.get(), [this]() {
+  DelegateIfInControl(_iConfig.rockPaperScissorsVectorResponseBehavior.get(), [this]() {
     CancelSelf();
   });
 }
