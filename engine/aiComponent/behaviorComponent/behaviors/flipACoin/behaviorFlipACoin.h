@@ -2,9 +2,9 @@
  * File: BehaviorFlipACoin.cpp
  *
  * Author: Emily Modder
- * Created: 2026-03-14
+ * Created: 2026-11-16
  *
- * Description: Behavior which powers off or reboots the robot on a vc
+ * Description: Vector flips a coin.
  *
  * Copyright: Victor-Rebuild, 2026
  *
@@ -51,7 +51,7 @@ private:
     std::shared_ptr<IBEICondition> activateBehaviorCondition;
 
     std::shared_ptr<BehaviorTextToSpeechLoop>          ttsBehavior;
-    std::shared_ptr<BehaviorTextToSpeechLoop> rockPaperScissorsVectorResponseBehavior;
+    std::shared_ptr<BehaviorTextToSpeechLoop> flipCoinTTSSay;
   };
 
   struct DynamicVariables {

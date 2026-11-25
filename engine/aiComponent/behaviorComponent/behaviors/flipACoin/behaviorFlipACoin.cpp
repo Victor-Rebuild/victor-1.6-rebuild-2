@@ -4,7 +4,7 @@
  * Author: Emily Modder
  * Created: 2026-11-16
  *
- * Description: Behavior which powers off or reboots the robot on a vc
+ * Description: Vector flips a coin.
  *
  * Copyright: Victor-Rebuild, 2026
  *
@@ -23,6 +23,7 @@
 #include "engine/aiComponent/behaviorComponent/userIntents.h"
 #include "engine/components/dataAccessorComponent.h"
 #include "util/logging/logging.h"
+#include <cstdint>
 #include <cstdlib>
 
 namespace Anki {
@@ -70,7 +71,7 @@ void BehaviorFlipACoin::InitBehavior()
 
   BC.FindBehaviorByIDAndDowncast( BEHAVIOR_ID(KnowledgeGraphTTS),
                                   BEHAVIOR_CLASS(TextToSpeechLoop),
-                                  _iConfig.rockPaperScissorsVectorResponseBehavior );
+                                  _iConfig.flipCoinTTSSay );
 }
 
 
@@ -123,13 +124,13 @@ void BehaviorFlipACoin::AlwaysHandleInScope(const RobotToEngineEvent& event)
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 void BehaviorFlipACoin::TransitionToCharger()
 {
-  auto milliseconds = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
-  unsigned int randSeed = static_cast<unsigned int>(milliseconds);
+  auto seconds = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+  int32_t randSeed = static_cast<int32_t>(seconds);
   GetRNG().SetSeed("BehaviorFlipACoin", randSeed);
   bool isHeads = GetRNG().RandBool();
-  _iConfig.rockPaperScissorsVectorResponseBehavior->SetTextToSay( isHeads ? "Flipped Heads" : "Flipped Tails" );
+  _iConfig.flipCoinTTSSay->SetTextToSay( isHeads ? "Flipped Heads" : "Flipped Tails" );
 
-  DelegateIfInControl(_iConfig.rockPaperScissorsVectorResponseBehavior.get(), [this]() {
+  DelegateIfInControl(_iConfig.flipCoinTTSSay.get(), [this]() {
     CancelSelf();
   });
 }
