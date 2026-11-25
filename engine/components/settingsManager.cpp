@@ -28,7 +28,7 @@
 #include "util/fileUtils/fileUtils.h"
 #include "util/logging/logging.h"
 
-#include <string>
+#include <cstdint>
 #include <sys/wait.h>
 #include <thread>
 #include <atomic>
@@ -53,7 +53,7 @@ namespace Anki
           float saturation;
       };
 
-      float GetRebuildXMBBrightnessForHour(int hour, int minute) {
+      float GetRebuildXMBBrightnessForHour(int8_t hour, int8_t minute) {
           const float brightness[] = {
               0.13f, 0.08333334f, 0.16666667f, 0.25f, 0.33333333f, 0.41666667f,
               0.5f, 0.58333333f, 0.66666667f, 0.75f, 0.83333333f, 0.91666667f,
@@ -89,10 +89,10 @@ namespace Anki
           return result;
       }
 
-      RebuildXMBColor GetInterpolatedRebuildXMBColor(int month, int day, int hour, int minute) {
+      RebuildXMBColor GetInterpolatedRebuildXMBColor(int8_t month, int8_t day, int8_t hour, int8_t minute) {
           struct ColorEntry {
-              int month;
-              int day;
+              int8_t month;
+              int8_t day;
               float hue;
               float saturation;
           };
@@ -128,18 +128,18 @@ namespace Anki
           float t = 0.0f;
           
           if (day >= 1 && day <= 11) {
-              int prevMonth = month - 1;
+              int8_t prevMonth = month - 1;
               if (prevMonth < 1) prevMonth = 12;
-              int idx = (prevMonth - 1) * 2 + 1;
+              int8_t idx = (prevMonth - 1) * 2 + 1;
               fromColor = {colors[idx].hue, colors[idx].saturation};
               toColor = fromColor;
               t = 0.0f;
           }
           else if (day >= 12 && day <= 14) {
-              int prevMonth = month - 1;
+              int8_t prevMonth = month - 1;
               if (prevMonth < 1) prevMonth = 12;
-              int prevIdx = (prevMonth - 1) * 2 + 1;
-              int currIdx = (month - 1) * 2;
+              int8_t prevIdx = (prevMonth - 1) * 2 + 1;
+              int8_t currIdx = (month - 1) * 2;
               
               fromColor = {colors[prevIdx].hue, colors[prevIdx].saturation};
               toColor = {colors[currIdx].hue, colors[currIdx].saturation};
@@ -149,14 +149,14 @@ namespace Anki
               t = (dayInPeriod + hourProgress) / 3.0f;
           }
           else if (day == 15 || (day >= 16 && day <= 20)) {
-              int idx = (month - 1) * 2;
+              int8_t idx = (month - 1) * 2;
               fromColor = {colors[idx].hue, colors[idx].saturation};
               toColor = fromColor;
               t = 0.0f;
           }
           else if (day >= 21 && day <= 23) {
-              int fromIdx = (month - 1) * 2;
-              int toIdx = (month - 1) * 2 + 1;
+              int8_t fromIdx = (month - 1) * 2;
+              int8_t toIdx = (month - 1) * 2 + 1;
               
               fromColor = {colors[fromIdx].hue, colors[fromIdx].saturation};
               toColor = {colors[toIdx].hue, colors[toIdx].saturation};
@@ -166,7 +166,7 @@ namespace Anki
               t = (dayInPeriod + hourProgress) / 3.0f;
           }
           else {
-              int idx = (month - 1) * 2 + 1;
+              int8_t idx = (month - 1) * 2 + 1;
               fromColor = {colors[idx].hue, colors[idx].saturation};
               toColor = fromColor;
               t = 0.0f;
@@ -646,8 +646,8 @@ namespace Anki
       else
       {
         const std::string values[] = {kCustomEyeColorHueKey, kCustomEyeColorSaturationKey};
-        const int length = sizeof(values) / sizeof(values[0]);
-        for (int i = 0; i < length; i++)
+        const int8_t length = sizeof(values) / sizeof(values[0]);
+        for (int8_t i = 0; i < length; i++)
         {
           const auto &key = values[i];
           const auto &value = customEyeColor[key].asFloat();
@@ -767,7 +767,7 @@ namespace Anki
         {
           _rebuildEyeThread = std::thread([this]()
           {
-            int nextThirdHour = -1;
+            int8_t nextThirdHour = -1;
             bool gotTime = false;
             while (!_stopRebuildEyeThread.load(std::memory_order_acquire))
             {
@@ -802,10 +802,10 @@ namespace Anki
                 time_t now = time(nullptr);
                 struct tm* timeinfo = localtime(&now);
 
-                int month = timeinfo->tm_mon + 1;  // 1-12
-                int day = timeinfo->tm_mday;       // 1-31
-                int hour = timeinfo->tm_hour;      // 0-23
-                int minute = timeinfo->tm_min;     // 0-59
+                int8_t month = timeinfo->tm_mon + 1;  // 1-12
+                int8_t day = timeinfo->tm_mday;       // 1-31
+                int8_t hour = timeinfo->tm_hour;      // 0-23
+                int8_t minute = timeinfo->tm_min;     // 0-59
 
                 // Get XMB color for current date/time
                 color = GetInterpolatedRebuildXMBColor(month, day, hour, minute);
@@ -881,8 +881,8 @@ namespace Anki
 
         return true;
       } else if (eyeColorName == mysteryEyesStr) {
-        auto milliseconds = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
-        unsigned int randSeed = static_cast<unsigned int>(milliseconds);
+        auto seconds = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+        int32_t randSeed = static_cast<int32_t>(seconds);
         std::srand(randSeed);
 
         hue = (std::rand() / (double)RAND_MAX) * 1.0;

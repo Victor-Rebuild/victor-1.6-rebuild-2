@@ -158,7 +158,7 @@ namespace
   // implement bool console vars for the bool settings and then poll them for changes
   void DebugDemoSetLocaleIndex(ConsoleFunctionContextRef context)
   {
-    const int localeIndex = ConsoleArg_Get_Int(context, "localeIndex");
+    const int8_t localeIndex = ConsoleArg_Get_Int(context, "localeIndex");
     LOG_INFO("SettingsCommManager.DebugDemoSetLocaleIndex", "Demo Locale index set to %i", localeIndex);
 
     static const size_t kNumLocales = 4;
@@ -176,7 +176,7 @@ namespace
                                                            kUpdateSettingsJdoc);
     kDebugDemoLocaleIndex = localeIndex;
   }
-  CONSOLE_FUNC(DebugDemoSetLocaleIndex, kConsoleGroup, int localeIndex);
+  CONSOLE_FUNC(DebugDemoSetLocaleIndex, kConsoleGroup, int8_t localeIndex);
 
 
   // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
