@@ -59,6 +59,12 @@ namespace Vector {
   CONSOLE_VAR_ENUM(u8, kProcFace_CustomEyeOverlay, CONSOLE_GROUP, 0, "Trans,Lesbian,Gay,Bi,Pan,Frog,All,Galaxy,Custom");
   CONSOLE_FUNC(LoadFaceOverlay, CONSOLE_GROUP);
 
+  // Jelly eyes inspired by Pix in V&F
+  CONSOLE_VAR        (bool, kProcFace_JellyEyes,       CONSOLE_GROUP, false);
+  CONSOLE_VAR_RANGED (f32,  kProcFace_JellySpring,     CONSOLE_GROUP, 0.20f, 0.01f, 1.f);  // spring stiffness
+  CONSOLE_VAR_RANGED (f32,  kProcFace_JellyDamping,    CONSOLE_GROUP, 0.75f, 0.01f, 1.f);  // damping
+  CONSOLE_VAR_RANGED (f32,  kProcFace_JellyImpulse,    CONSOLE_GROUP, 2.f,  0.f,   2.f);  // how much movement becomes velocity
+
 #if PROCEDURALFACE_GLOW_FEATURE
   CONSOLE_VAR_RANGED(f32, kProcFace_GlowSizeMultiplier,           CONSOLE_GROUP, 1.f, 0.f, 1.f);
   CONSOLE_VAR_RANGED(f32, kProcFace_GlowLightnessMultiplier,      CONSOLE_GROUP, 1.f, 0.f, 10.f);
@@ -99,6 +105,8 @@ namespace Vector {
   s32 ProceduralFaceDrawer::_faceColMax;
   s32 ProceduralFaceDrawer::_faceRowMin;
   s32 ProceduralFaceDrawer::_faceRowMax;
+
+  ProceduralFaceDrawer::JellyEyeState ProceduralFaceDrawer::_jellyState[2];
 
   Vision::ImageRGB565 ProceduralFaceDrawer::_customEyeOverlay;
   bool ProceduralFaceDrawer::_hasCustomEyes = false;
@@ -742,13 +750,16 @@ namespace Vector {
   {
     ANKI_CPU_PROFILE("DrawFace");
 
+    ProceduralFace workFace = faceData;
+    ApplyJellyPhysics(workFace);
+
     bool dirty = false; // set to true to force all stages to render, previous pipeline
-    dirty = DrawEyes(faceData, dirty);
-    dirty = ApplyScanlines(_faceCache.img8[_faceCache.finalFace], faceData.GetScanlineOpacity(), dirty);
-    dirty = DistortScanlines(faceData, dirty);
+    dirty = DrawEyes(workFace, dirty);
+    dirty = ApplyScanlines(_faceCache.img8[_faceCache.finalFace], workFace.GetScanlineOpacity(), dirty);
+    dirty = DistortScanlines(workFace, dirty);
     dirty = ApplyNoise(rng, dirty);
-    dirty = ConvertColorspace(faceData, output, dirty);
-    dirty = ApplyCustomOverlay(faceData, output, dirty);
+    dirty = ConvertColorspace(workFace, output, dirty);
+    dirty = ApplyCustomOverlay(workFace, output, dirty);
   } // DrawFace()
 
   bool ProceduralFaceDrawer::DrawEyes(const ProceduralFace& faceData, bool dirty)
@@ -966,6 +977,55 @@ namespace Vector {
 
     return dirty;
   } // ApplyNoise()
+
+// Jelly eyes inspired by pix in V&F
+bool ProceduralFaceDrawer::ApplyJellyPhysics(ProceduralFace& faceData)
+{
+    if (!kProcFace_JellyEyes) {
+        for (auto& s : _jellyState) { s = JellyEyeState{}; }
+        return false;
+    }
+
+    ANKI_CPU_PROFILE("ApplyJellyPhysics");
+
+    const auto eyes = { ProceduralFace::WhichEye::Left,
+                        ProceduralFace::WhichEye::Right };
+    int idx = 0;
+    for (auto eye : eyes) {
+        JellyEyeState& s = _jellyState[idx++];
+
+        const f32 curX = faceData.GetParameter(eye, Parameter::EyeCenterX);
+        const f32 curY = faceData.GetParameter(eye, Parameter::EyeCenterY);
+
+        if (!s.initialized) {
+            s.prevX = curX;
+            s.prevY = curY;
+            s.initialized = true;
+            continue;
+        }
+
+        const f32 dx = curX - s.prevX;
+        const f32 dy = curY - s.prevY;
+        s.velX += dx * kProcFace_JellyImpulse;
+        s.velY += dy * kProcFace_JellyImpulse;
+        s.prevX = curX;
+        s.prevY = curY;
+
+        s.velX -= s.offsetX * kProcFace_JellySpring;
+        s.velY -= s.offsetY * kProcFace_JellySpring;
+
+        s.velX *= kProcFace_JellyDamping;
+        s.velY *= kProcFace_JellyDamping;
+
+        s.offsetX += s.velX;
+        s.offsetY += s.velY;
+
+        faceData.SetParameter(eye, Parameter::EyeCenterX, curX + s.offsetX);
+        faceData.SetParameter(eye, Parameter::EyeCenterY, curY + s.offsetY);
+    }
+
+    return true;
+}
 
 bool ProceduralFaceDrawer::ConvertColorspace(const ProceduralFace& faceData,
                                              Vision::ImageRGB565& output,
