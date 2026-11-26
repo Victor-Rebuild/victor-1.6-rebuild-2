@@ -22,7 +22,7 @@
 #define MSB(a) ((a) >> 8)
 #define LSB(a) ((a) & 0xff)
 
-static int MAX_TRANSFER = 0x1000;
+static int MAX_TRANSFER __attribute__((unused)) = 0x1000;
 
 static int lcd_use_fb; // use /dev/fb0?
 
