@@ -40,7 +40,7 @@ protected:
   
 private:
   
-  std::string      _name;
+  std::string _name = "Vector";
   bool _isSetNameVc = false;
   bool _isSetPronounVc = false;
   

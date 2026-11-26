@@ -85,7 +85,7 @@ void BehaviorRespondToNameAndPronouns::OnBehaviorActivated()
     CancelSelf();
   }
 
-  _name.clear();
+  _name = "Vector";
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -104,12 +104,14 @@ void BehaviorRespondToNameAndPronouns::RespondToName()
   // Log that the behavior was activated
   PRINT_NAMED_INFO("BehaviorRespondToNameAndPronouns.OnBehaviorActivated", "Activated naming behavior");
 
-  if (Util::FileUtils::FileExists("/data/data/rebuild/customBotName")) {
-    _name = Util::FileUtils::ReadFile("/data/data/rebuild/customBotName");
-  } else if (Util::FileUtils::FileExists("/data/data/customBotName")) {
-    _name = Util::FileUtils::ReadFile("/data/data/customBotName");
+  if (Util::FileUtils::FileExists("/data/data/rebuild/customBotNamePronounciation")) {
+    _name = Util::FileUtils::ReadFile("/data/data/rebuild/customBotPronounciation");
   } else {
-    _name = "Vector";
+    if (Util::FileUtils::FileExists("/data/data/rebuild/customBotName")) {
+      _name = Util::FileUtils::ReadFile("/data/data/rebuild/customBotName");
+    } else if (Util::FileUtils::FileExists("/data/data/customBotName")) {
+      _name = Util::FileUtils::ReadFile("/data/data/customBotName");
+    }
   }
 
   if (_name.empty())
