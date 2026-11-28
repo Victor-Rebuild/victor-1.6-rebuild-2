@@ -8,6 +8,7 @@
 #include <opencv2/highgui/highgui.hpp>
 #include <opencv2/imgproc/imgproc.hpp>
 
+#include "osState/wallTime.h"
 #include "util/console/consoleInterface.h"
 #include "util/cpuProfiler/cpuProfiler.h"
 #include "util/math/math.h"
@@ -23,6 +24,23 @@
 
 // switch Util::numeric_cast_clamped() to macro for easier change
 #define NUMERIC_CAST_CLAMPED(x) (u8)(x) // Util::numeric_cast_clamped<u8>(x)
+
+bool ShouldEnableApril() {
+  static bool initialized = false;
+  static bool useAprilFools = false;
+
+  if (!initialized) {
+    struct tm localDate;
+    Anki::Vector::WallTime::getInstance()->GetLocalTime(localDate);
+    const int currentMonth = localDate.tm_mon;
+    const int currentDay = localDate.tm_mday;
+
+    if (currentMonth == 3 && currentDay == 1) {
+      useAprilFools = true;
+    }
+  }
+  return useAprilFools;
+}
 
 namespace Anki {
 namespace Vector {
@@ -60,7 +78,7 @@ namespace Vector {
   CONSOLE_FUNC(LoadFaceOverlay, CONSOLE_GROUP);
 
   // Jelly eyes inspired by Pix in V&F
-  CONSOLE_VAR        (bool, kProcFace_JellyEyes,       CONSOLE_GROUP, false);
+  CONSOLE_VAR        (bool, kProcFace_JellyEyes,       CONSOLE_GROUP, ShouldEnableApril() ? true : false);
   CONSOLE_VAR_RANGED (f32,  kProcFace_JellySpring,     CONSOLE_GROUP, 0.20f, 0.01f, 1.f);  // spring stiffness
   CONSOLE_VAR_RANGED (f32,  kProcFace_JellyDamping,    CONSOLE_GROUP, 0.75f, 0.01f, 1.f);  // damping
   CONSOLE_VAR_RANGED (f32,  kProcFace_JellyImpulse,    CONSOLE_GROUP, 2.f,  0.f,   2.f);  // how much movement becomes velocity
@@ -982,8 +1000,8 @@ namespace Vector {
 bool ProceduralFaceDrawer::ApplyJellyPhysics(ProceduralFace& faceData)
 {
     if (!kProcFace_JellyEyes) {
-        for (auto& s : _jellyState) { s = JellyEyeState{}; }
-        return false;
+      for (auto& s : _jellyState) { s = JellyEyeState{}; }
+      return false;
     }
 
     ANKI_CPU_PROFILE("ApplyJellyPhysics");
