@@ -145,6 +145,16 @@ namespace Vector {
     // apply scanlines in alternating pairs of rows (i.e. 00110011)
     static bool ShouldApplyScanlineToRow(const u32 rowNum) { return (rowNum & 2) != 0; }
 #endif
+
+    static bool ApplyJellyPhysics(ProceduralFace& faceData);
+
+    struct JellyEyeState {
+        f32 offsetX = 0.f, offsetY = 0.f;
+        f32 velX    = 0.f, velY    = 0.f;
+        f32 prevX   = 0.f, prevY   = 0.f;
+        bool initialized = false;
+    };
+    static JellyEyeState _jellyState[2];
   }; // class ProceduralFaceπ
   
   
