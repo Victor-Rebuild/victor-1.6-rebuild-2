@@ -20,19 +20,6 @@
 namespace Anki {
 namespace Vector {
 
-  inline bool& _wireoslights() {
-    static bool initialized = false;
-    static bool value = false;
-
-    if (!initialized) {
-      value = RebuildToggles::GetBool("wireOSLights");
-      initialized = true;
-    }
-
-    return value;
-  }
-
-
   inline bool& _userlights() {
     static bool initialized = false;
     static bool value = false;
@@ -40,6 +27,19 @@ namespace Vector {
     if (!initialized) {
       struct stat buffer;
       value = (stat("/data/data/customBackpackLights/off.json", &buffer) == 0) && (stat("/data/data/customBackpackLights/cubeSpinner/purple/spinner_purple_celebration.json", &buffer) == 0);
+      initialized = true;
+    }
+
+    return value;
+  }
+
+  inline bool& _wireoslights() {
+    static bool initialized = false;
+    static bool value = false;
+
+    if (!initialized) {
+      value = RebuildToggles::GetBool("wireOSLights");
+      if (_userlights()) value = false;
       initialized = true;
     }
 
