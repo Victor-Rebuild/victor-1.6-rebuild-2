@@ -106,7 +106,13 @@ void DrawShowPinScreen(Anim::AnimationStreamer* animStreamer, const Anim::AnimCo
             (FACE_DISPLAY_HEIGHT - key.GetNumRows())/2);
   img->DrawSubImage(key, p);
 
-  img->DrawTextCenteredHorizontally(OSState::getInstance()->GetRobotName(), cv::QT_FONT_NORMAL, kRobotNameScale, 1, kColor, 15, false);
+  std::string robotName = OSState::getInstance()->GetRobotName();
+  if(robotName == "")
+  {
+    robotName = "NO ROBOT NAME";
+  }
+
+  img->DrawTextCenteredHorizontally(robotName, cv::QT_FONT_NORMAL, kRobotNameScale, 1, kColor, 15, false);
 
   img->DrawTextCenteredHorizontally(pin, cv::QT_FONT_NORMAL, kRobotPinScale, 1, kColor, FACE_DISPLAY_HEIGHT-5, false);
 
