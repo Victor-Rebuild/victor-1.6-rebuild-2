@@ -415,6 +415,9 @@ namespace Vector {
     TimeStamp_t          _lastRenderTime_ms = 0;
     bool                 _renderCacheDirty = true;
 
+    std::unique_ptr<Vision::ImageRGBA> _interpA, _interpB;
+    u32 _interpIdx = std::numeric_limits<u32>::max();
+
   }; // class SpriteSequenceKeyFrame
 
   class ProceduralFaceKeyFrame : public IKeyFrame

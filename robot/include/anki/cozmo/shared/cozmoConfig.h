@@ -367,6 +367,19 @@ namespace Vector {
     return value;
   }
 
+  inline bool& _using60Sprites() {
+    static bool initialized = false;
+    static bool value = false;
+    struct stat buffer;
+
+    if (!initialized) {
+      value = (stat("/data/data/rebuild/using-60-sprites", &buffer) == 0);
+      initialized = true;
+    }
+
+    return value;
+  }
+
   // Toggle between 30 and 60fps
   inline u32 _getAnimTimeStepMS() {
     if (_using30fps()) {

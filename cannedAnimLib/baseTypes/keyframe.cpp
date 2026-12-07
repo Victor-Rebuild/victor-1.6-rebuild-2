@@ -454,6 +454,22 @@ void SafeNumericCast(const FromType& fromVal, ToType& toVal, const char* debugNa
     }
 
 
+    // Blend
+    static Vision::ImageRGBA* BlendRGBA(const Vision::ImageRGBA& a, const Vision::ImageRGBA& b, const u32 wB)
+    {
+      const u32 wA = 256 - wB;
+      auto* out = new Vision::ImageRGBA(a.GetNumRows(), a.GetNumCols());
+      const u32* pa = reinterpret_cast<const u32*>(a.GetDataPointer());
+      const u32* pb = reinterpret_cast<const u32*>(b.GetDataPointer());
+      u32*       po = reinterpret_cast<u32*>(out->GetDataPointer());
+      for (s32 i = 0, n = a.GetNumRows() * a.GetNumCols(); i < n; ++i) {
+        const u32 rb = ((pa[i] & 0x00FF00FF) * wA + (pb[i] & 0x00FF00FF) * wB) >> 8;
+        const u32 ag =  ((pa[i] >> 8) & 0x00FF00FF) * wA + ((pb[i] >> 8) & 0x00FF00FF) * wB;
+        po[i] = (rb & 0x00FF00FF) | (ag & 0xFF00FF00);
+      }
+      return out;
+    }
+
     bool SpriteSequenceKeyFrame::GetFaceImageHandle(const TimeStamp_t timeSinceAnimStart_ms,
                                                     Vision::SpriteHandle& handle,
                                                     uint16_t& numLayers)
@@ -487,6 +503,45 @@ void SafeNumericCast(const FromType& fromVal, ToType& toVal, const char* debugNa
       // Only update _lastDisplayedFrame when we should advance
       if (shouldAdvanceFrame && curFrame != _lastDisplayedFrame) {
         _lastDisplayedFrame = curFrame;
+      }
+
+      // 60fps sprites
+      if (!_using30fps() && _using60Sprites() && SequenceShouldAdvance() && !_compositeImageUpdated &&
+          (curFrame + 1 < _compositeImage->GetFullLoopLength()) &&
+          NewImageContentAvailable(timeSinceAnimStart_ms))
+      {
+        if (_renderCacheDirty) {
+          _interpB.reset();
+          _interpIdx = std::numeric_limits<u32>::max();
+        }
+        const auto height = _compositeImage->GetHeight();
+        const auto width  = _compositeImage->GetWidth();
+        const auto& layers = _compositeImage->GetLayerLayoutMap();
+        const bool needClear = layers.empty() ||
+                               layers.begin()->second.GetLayoutMap().begin()->second.GetWidth()  != width ||
+                               layers.begin()->second.GetLayoutMap().begin()->second.GetHeight() != height;
+        auto render = [&](u32 idx) {
+          auto img = std::make_unique<Vision::ImageRGBA>(height, width);
+          if (needClear) { img->FillWith(Vision::PixelRGBA()); }
+          _compositeImage->OverlayImageWithFrame(*img, idx);
+          return img;
+        };
+        if (curFrame != _interpIdx) {
+          _interpA = (_interpB && _interpIdx + 1 == curFrame) ? std::move(_interpB) : render(curFrame);
+          _interpB.reset();
+          _interpIdx = curFrame;
+        }
+        if (!_interpB) {
+          _interpB = render(curFrame + 1);
+        }
+
+        const u32 phase_ms = (timeSinceAnimStart_ms - GetTriggerTime_ms()) % _internalUpdateInterval_ms;
+        handle = std::make_shared<Vision::SpriteWrapper>(
+          BlendRGBA(*_interpA, *_interpB, (phase_ms * 256) / _internalUpdateInterval_ms));
+        numLayers          = layers.size();
+        _cachedFaceHandle  = nullptr; // clear
+        _renderCacheDirty  = false;
+        return true;
       }
 
       // Don't always render and instead do it every other frame, and use _lastDisplayedFrame to prevent advancing too fast
