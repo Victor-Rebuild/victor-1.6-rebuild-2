@@ -96,38 +96,63 @@ void BackpackLightComponent::UpdateCriticalBackpackLightConfig(bool isCloudStrea
   // If we are currently streaming to the cloud
   if(isCloudStreamOpen)
   {
-    trigger = BackpackAnimationTrigger::Streaming;
+    if (_isBatteryOverheated || _isBatteryLow)
+    {
+      trigger = BackpackAnimationTrigger::Muted;
+    }
+    else
+    {
+      trigger = BackpackAnimationTrigger::Streaming;
+    }
   }
-  else if( _isBatteryLow && !_isOnChargerContacts )
+  // we use _isOnChargerContacts as a proxy for the only case where
+  // we need to show the low battery lights, since we can only be
+  // off the charger contacts if we are !charging and !disconnected
+  // (and still be turned on)
+  //
+  // Cases   | charging | disconnected | show low battery lights?
+  // Case 1: | Y        | Y            | N (faking charging bc disconnected)
+  // Case 2: | Y        | N            | N (actually charging)
+  // Case 3: | N        | Y            | N (happens after charging for too long (>25min))
+  // Case 4: | N        | N            | Y (no charging taking place)
+
+  // Emily:
+  // A few educated guesses on the cases above:
+  // Case 1:
+  // Battery disconnected on the charger due to overheating, won't show charging OR low battery lights
+  // Case 2:
+  // Battery is charging normally, nothing to note
+  // Case 3:
+  // Battery is taking too long to charge so Vector stops charging it and assumes it's full
+  // Case 4:
+  // Battery is low off charger, not much else to say
+  else if(_isBatteryLow)
   {
-    // we use _isOnChargerContacts as a proxy for the only case where
-    // we need to show the low battery lights, since we can only be
-    // off the charger contacts if we are !charging and !disconnected
-    // (and still be turned on)
-    //
-    // Cases   | charging | disconnected | show low battery lights?
-    // Case 1: | Y        | Y            | N (faking charging bc disconnected)
-    // Case 2: | Y        | N            | N (actually charging)
-    // Case 3: | N        | Y            | N (happens after charging for too long (>25min))
-    // Case 4: | N        | N            | Y (no charging taking place)
-
-    // Emily:
-    // A few educated guesses on the cases above:
-    // Case 1:
-    // Battery disconnected on the charger due to overheating, won't show charging OR low battery lights
-    // Case 2:
-    // Battery is charging normally, nothing to note
-    // Case 3:
-    // Battery is taking too long to charge so Vector stops charging it and assumes it's full
-    // Case 4:
-    // Battery is low off charger, not much else to say
-
-    trigger = BackpackAnimationTrigger::LowBattery;
+    if (_isOnChargerContacts)
+    {
+      if (_isBatteryOverheated)
+      { // low and overheated on charger
+        trigger = BackpackAnimationTrigger::ChargingLowBatteryOverheated;
+      }
+      else
+      {
+        // low battery charging
+        trigger = BackpackAnimationTrigger::ChargingLowBattery;
+      }
+    }
+    else if (!_isOnChargerContacts)
+    {
+      if (_isBatteryOverheated)
+      { // low and overheated off charger
+        trigger = BackpackAnimationTrigger::LowBatteryOverheated;
+      }
+      else
+      {
+        // low battery
+        trigger = BackpackAnimationTrigger::LowBattery;
+      }
+    }
   }
-  // else if( _isBatteryLow && _isOnChargerContacts )
-  // {
-  //   trigger = BackpackAnimationTrigger::Charging;
-  // }
   // If we have been offline for long enough
   else if(_offlineAtTime_ms > 0 &&
           ((TimeStamp_t)curTime_ms - _offlineAtTime_ms > kOfflineTimeBeforeLights_ms))
@@ -149,10 +174,27 @@ void BackpackLightComponent::UpdateCriticalBackpackLightConfig(bool isCloudStrea
   {
     trigger = BackpackAnimationTrigger::AlexaNotification;
   }
-  // If we are on the charger and charging
-  else if(_isOnChargerContacts && _isBatteryCharging && !_isBatteryFull && !_isBatteryDisconnected)
+  else if (!_isBatteryLow)
   {
-    trigger = BackpackAnimationTrigger::Charging;
+    if (_isOnChargerContacts)
+    {
+      if (_isBatteryOverheated)
+      { // overheated on charger
+        trigger = BackpackAnimationTrigger::ChargingOverheated;
+      }
+      else if (_isBatteryCharging && !_isBatteryFull && !_isBatteryDisconnected)
+      { // If we are on the charger and charging
+        trigger = BackpackAnimationTrigger::Charging;
+      }
+    }
+    else if (!_isOnChargerContacts)
+    {
+      if (_isBatteryOverheated)
+      {
+        // overheated
+        trigger = BackpackAnimationTrigger::Overheated;
+      }
+    }
   }
 
   if(trigger != _internalCriticalLightsTrigger)
@@ -563,6 +605,13 @@ void BackpackLightComponent::UpdateBatteryStatus(const RobotInterface::BatterySt
   _isOnChargerContacts = msg.onChargerContacts;
   _isBatteryFull = msg.isBatteryFull;
   _isBatteryDisconnected = msg.isBatteryDisconnected;
+}
+
+void BackpackLightComponent::UpdateRobotState(const RobotState& state)
+{
+  // _batteryVoltage_V    = state.batteryVoltage;
+  _isBatteryOverheated = (state.status & (uint32_t)RobotStatusFlag::IS_BATTERY_OVERHEATED) != 0;
+  _isShutdownImminent  = (state.status & (uint32_t)RobotStatusFlag::IS_SHUTDOWN_IMMINENT) != 0;
 }
 
 }

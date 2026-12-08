@@ -37,6 +37,8 @@
 namespace Anki {
 namespace Vector {
   
+struct RobotState;
+
 class Robot;
 namespace RobotInterface {
   struct BatteryStatus;
@@ -76,6 +78,8 @@ public:
   // Update battery status as we need to know when to play charging/low battery lights
   // Priority of battery related lights Low Battery > Charging > Fully Charged (Off)
   void UpdateBatteryStatus(const RobotInterface::BatteryStatus& msg);
+
+  void UpdateRobotState(const RobotState& state);
   
 private:
 
@@ -153,6 +157,9 @@ private:
   std::atomic<TimeStamp_t> _offlineAtTime_ms; // anim timestamp
 
   // State for battery/charging related lights
+  // float _batteryVoltage_V = 0.f;
+  bool  _isBatteryOverheated = false;
+  bool  _isShutdownImminent = false;
   bool _isBatteryLow = false;
   bool _isBatteryCharging = false;
   bool _isOnChargerContacts = false;

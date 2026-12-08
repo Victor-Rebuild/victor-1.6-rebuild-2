@@ -1631,6 +1631,7 @@ ScreenName FaceInfoScreenManager::GetCurrScreenName() const
 
 void FaceInfoScreenManager::Update(const RobotState& state)
 {
+  _context->GetBackpackLightComponent()->UpdateRobotState(state);
   ProcessMenuNavigation(state);
 
   const auto currScreenName = GetCurrScreenName();
