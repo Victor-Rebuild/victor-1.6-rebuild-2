@@ -733,10 +733,18 @@ namespace Anki
           _rainbowEyeThread = std::thread([this]()
           {
             float hue = 0.0f;
+            bool _inited = false;
+            bool _useWireOSRainbowEyes = false;
             while (!_stopRainbowEyeThread.load(std::memory_order_acquire))
             {
+
+              if (!_inited) {
+                _useWireOSRainbowEyes = RebuildToggles::GetBool("wireOSRainbowEyes");
+                _inited = true;
+              }
+
               _robot->SendRobotMessage<RobotInterface::SetFaceHue>(hue);
-              hue += 0.001f;
+              hue += _useWireOSRainbowEyes ? 0.01f : 0.001f;
               if (hue > 1.0f)
               {
                 hue = 0.0f;
