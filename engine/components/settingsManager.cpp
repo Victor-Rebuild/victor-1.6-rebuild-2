@@ -671,7 +671,7 @@ namespace Anki
       if (isUsingCustomColor) {
         hue = customEyeColor[kCustomEyeColorHueKey].asFloat();
         saturation = customEyeColor[kCustomEyeColorSaturationKey].asFloat();
-        LOG_INFO("SettingsManager.ApplySettingEyeColor.Apply", "Setting custom eye color to Hue: %f, Sat: %f", hue, saturation);
+        LOG_INFO("SettingsManager.ApplySettingCustomEyeColor.Apply", "Setting custom eye color to Hue: %f, Sat: %f", hue, saturation);
         _robot->SendRobotMessage<RobotInterface::SetFaceHue>(hue);
         _robot->SendRobotMessage<RobotInterface::SetFaceSaturation>(saturation);
       }
@@ -680,7 +680,14 @@ namespace Anki
 
     bool SettingsManager::ApplySettingEyeColor()
     {
-      static const std::string &key = RobotSetting_Name(external_interface::RobotSetting::eye_color);
+      static const std::string &presetEyeColorKey = RobotSetting_Name(external_interface::RobotSetting::eye_color);
+      static const std::string &customEyeColorKey = RobotSetting_Name(external_interface::RobotSetting::custom_eye_color);
+      const Json::Value customEyeColor = _currentSettings[customEyeColorKey];
+      const auto &isUsingCustomColor = customEyeColor[kCustomEyeColorEnabledKey].asBool();
+
+      if (isUsingCustomColor) {
+        return true;
+      }
 
       float hue, saturation;
 
@@ -707,7 +714,7 @@ namespace Anki
       const std::string rainbowEyesStr = "RAINBOW_EYES";
       const std::string rebuildEyesStr = "REBUILD_EYES";
       const std::string mysteryEyesStr = "MYSTERY_EYES";
-      const auto &value = _currentSettings[key].asUInt();
+      const auto &value = _currentSettings[presetEyeColorKey].asUInt();
       const auto &eyeColorName = EyeColor_Name(static_cast<external_interface::EyeColor>(value));
       LOG_INFO("SettingsManager.ApplySettingEyeColor.Apply", "Setting robot eye color to %s", eyeColorName.c_str());
 
@@ -741,7 +748,7 @@ namespace Anki
 
               // Check if "RAINBOW_EYES" is still active by checking the setting
               const std::string rainbowEyesStrInTh = "RAINBOW_EYES";
-              const auto& eyeval = _currentSettings[key].asUInt();
+              const auto& eyeval = _currentSettings[presetEyeColorKey].asUInt();
               const auto& currentHueKey = EyeColor_Name(static_cast<external_interface::EyeColor>(eyeval));
               if (currentHueKey != rainbowEyesStrInTh)
               {
@@ -794,7 +801,7 @@ namespace Anki
               const std::string eyesSaveFailed = "Failed to save values";
               const std::string eyesSaveSaving = "Saving rebuild eye colors";
               const std::string eyesSaveSuccess = "Current values saved";
-              float adjustedSaturation;
+              float adjustedSaturation = 0.5f;
               RebuildXMBColor color;
 
               if (gotTime) {
@@ -853,7 +860,7 @@ namespace Anki
 
               // Check if "REBUILD_EYES" is still active by checking the setting
               const std::string rebuildEyesStrInTh = "REBUILD_EYES";
-              const auto& eyeval = _currentSettings[key].asUInt();
+              const auto& eyeval = _currentSettings[presetEyeColorKey].asUInt();
               const auto& currentHueKey = EyeColor_Name(static_cast<external_interface::EyeColor>(eyeval));
               if (currentHueKey != rebuildEyesStrInTh)
               {
