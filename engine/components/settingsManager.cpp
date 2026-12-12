@@ -857,8 +857,8 @@ namespace Anki
                 (RebuildToggles::GetFloat(hueName) != -1.f) &&
                 (RebuildToggles::GetFloat(satName) != -1.f))
               {
-                adjustedSaturation = RebuildToggles::GetFloat(hueName);
-                color.hue = RebuildToggles::GetFloat(satName);
+                adjustedSaturation = RebuildToggles::GetFloat(satName);
+                color.hue = RebuildToggles::GetFloat(hueName);
                 LOG_INFO("SettingsManager.RebuildEyes.Delay", "Doing Delay");
               }
 
