@@ -662,6 +662,58 @@ namespace Anki
       return true;
     }
 
+    // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+    void SettingsManager::SendFaceColor(float hue, float saturation, bool sendSaturation)
+    {
+      std::lock_guard<std::mutex> lock(_eyeColorMutex);
+      if (_eyeColorOverrideActive)
+      {
+        return;
+      }
+      _robot->SendRobotMessage<RobotInterface::SetFaceHue>(hue);
+      if (sendSaturation)
+      {
+        _robot->SendRobotMessage<RobotInterface::SetFaceSaturation>(saturation);
+      }
+    }
+
+    // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+    void SettingsManager::SetEyeColorOverride(float hue, float saturation)
+    {
+      const float maxHue = Util::Clamp(hue, 0.0f, 1.0f);
+      const float maxSat = Util::Clamp(saturation, 0.0f, 2.0f);
+
+      std::lock_guard<std::mutex> lock(_eyeColorMutex);
+      _eyeColorOverrideActive = true;
+      _robot->SendRobotMessage<RobotInterface::SetFaceHue>(maxHue);
+      _robot->SendRobotMessage<RobotInterface::SetFaceSaturation>(maxSat);
+    }
+
+    // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+    void SettingsManager::ClearEyeColorOverride()
+    {
+      {
+        std::lock_guard<std::mutex> lock(_eyeColorMutex);
+        if (!_eyeColorOverrideActive)
+        {
+          return;
+        }
+        _eyeColorOverrideActive = false;
+      }
+
+      // Reapply eye color
+      ApplyRobotSetting(external_interface::RobotSetting::eye_color, true);
+      ApplyRobotSetting(external_interface::RobotSetting::custom_eye_color, true);
+    }
+
+    // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+    bool SettingsManager::IsEyeColorOverrideActive() const
+    {
+      std::lock_guard<std::mutex> lock(_eyeColorMutex);
+      return _eyeColorOverrideActive;
+    }
+
+    // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
     bool SettingsManager::ApplySettingCustomEyeColor()
     {
       static const std::string &customEyeColorKey = RobotSetting_Name(external_interface::RobotSetting::custom_eye_color);
@@ -672,8 +724,7 @@ namespace Anki
         hue = customEyeColor[kCustomEyeColorHueKey].asFloat();
         saturation = customEyeColor[kCustomEyeColorSaturationKey].asFloat();
         LOG_INFO("SettingsManager.ApplySettingCustomEyeColor.Apply", "Setting custom eye color to Hue: %f, Sat: %f", hue, saturation);
-        _robot->SendRobotMessage<RobotInterface::SetFaceHue>(hue);
-        _robot->SendRobotMessage<RobotInterface::SetFaceSaturation>(saturation);
+        SendFaceColor(hue, saturation);
       }
       return true;
     }
@@ -743,7 +794,7 @@ namespace Anki
                 _inited = true;
               }
 
-              _robot->SendRobotMessage<RobotInterface::SetFaceHue>(hue);
+              SendFaceColor(hue, 0.f, false);
               hue += _useWireOSRainbowEyes ? 0.01f : 0.001f;
               if (hue > 1.0f)
               {
@@ -863,8 +914,7 @@ namespace Anki
               }
 
               // Set the face color
-              _robot->SendRobotMessage<RobotInterface::SetFaceSaturation>(adjustedSaturation);
-              _robot->SendRobotMessage<RobotInterface::SetFaceHue>(color.hue);
+              SendFaceColor(color.hue, adjustedSaturation);
 
               // Check if "REBUILD_EYES" is still active by checking the setting
               const std::string rebuildEyesStrInTh = "REBUILD_EYES";
@@ -917,8 +967,7 @@ namespace Anki
         }
       }
 
-      _robot->SendRobotMessage<RobotInterface::SetFaceHue>(hue);
-      _robot->SendRobotMessage<RobotInterface::SetFaceSaturation>(saturation);
+      SendFaceColor(hue, saturation);
 
       return true;
     }

@@ -115,7 +115,13 @@ public:
 
   void ApplyAllCurrentSettings();
 
+  // Override
+  void SetEyeColorOverride(float hue, float saturation);
+  void ClearEyeColorOverride();
+  bool IsEyeColorOverrideActive() const;
+
 private:
+  void SendFaceColor(float hue, float saturation, bool sendSaturation = true);
 
   bool ApplyRobotSetting(const external_interface::RobotSetting robotSetting, bool force = true);
   bool ApplySettingMasterVolume();
@@ -165,6 +171,9 @@ private:
 
   JdocsManager*                  _jdocsManager = nullptr;
   Audio::EngineRobotAudioClient* _audioClient = nullptr;
+
+  mutable std::mutex             _eyeColorMutex;
+  bool                           _eyeColorOverrideActive = false;
 };
 
 
