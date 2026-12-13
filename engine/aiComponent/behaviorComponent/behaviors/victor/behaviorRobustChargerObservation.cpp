@@ -21,6 +21,7 @@
 #include "engine/aiComponent/behaviorComponent/behaviorExternalInterface/beiRobotInfo.h"
 #include "engine/blockWorld/blockWorld.h"
 #include "engine/components/powerStateManager.h"
+#include "engine/components/settingsManager.h"
 #include "engine/components/visionComponent.h"
 #include "engine/moodSystem/moodManager.h"
 #include "engine/robot.h"
@@ -118,6 +119,7 @@ void BehaviorRobustChargerObservation::OnBehaviorDeactivated()
     //  so now play the getout and restore the LCD brightness, if
     //  we haven't already.
     PlayEmergencyGetOut(AnimationTrigger::LowlightChargerSearchGetout);
+    GetBEI().GetSettingsManager().ClearEyeColorOverride();
     GetBEI().GetPowerStateManager().RequestLCDBrightnessChange(kNormalLCDBrightness);
   }
 
@@ -196,6 +198,7 @@ void BehaviorRobustChargerObservation::TransitionToObserveCharger()
       CompoundActionParallel* getinAndSetLcd = new CompoundActionParallel();
       getinAndSetLcd->AddAction(new TriggerAnimationAction(AnimationTrigger::LowlightChargerSearchGetin));
       getinAndSetLcd->AddAction(new WaitForLambdaAction([this,level=kMaxLCDBrightness](Robot& robot) {
+                                  GetBEI().GetSettingsManager().SetEyeColorOverride(0.01f, 0.01f);
                                   GetBEI().GetPowerStateManager().RequestLCDBrightnessChange(level);
                                   return true;
                                 }));
@@ -205,11 +208,12 @@ void BehaviorRobustChargerObservation::TransitionToObserveCharger()
     waitAction->SetTracksToLock((u8)AnimTrackFlag::BODY_TRACK | (u8)AnimTrackFlag::HEAD_TRACK);
     compoundAction->AddAction(new LoopAnimWhileAction(waitAction, AnimationTrigger::LowlightChargerSearchLoop));
     {
-      CompoundActionSequential* getoutAndSetLcd = new CompoundActionSequential();
+      CompoundActionParallel* getoutAndSetLcd = new CompoundActionParallel();
       getoutAndSetLcd->AddAction(new TriggerAnimationAction(AnimationTrigger::LowlightChargerSearchGetout));
       getoutAndSetLcd->AddAction(new WaitForLambdaAction([this,level=kNormalLCDBrightness](Robot& robot) {
                                   _dVars.playedGetout = true;
                                   GetBEI().GetPowerStateManager().RequestLCDBrightnessChange(level);
+                                  GetBEI().GetSettingsManager().ClearEyeColorOverride();
                                   return true;
                                 }));
       compoundAction->AddAction(getoutAndSetLcd);
