@@ -20,6 +20,7 @@
 #include "engine/components/carryingComponent.h"
 #include "engine/components/dataAccessorComponent.h"
 #include "engine/components/mics/beatDetectorComponent.h"
+#include "engine/components/settingsManager.h"
 #include "engine/cozmoContext.h"
 #include "engine/robotDataLoader.h"
 #include "engine/utils/cozmoFeatureGate.h"
@@ -170,27 +171,6 @@ void BehaviorDanceToTheBeat::OnBehaviorActivated()
   DASMSG_SET(i3, (int) _dVars.danceAnims.size(), "Number of dance animations that have been queued to play");
   DASMSG_SEND();
 
-  if (eyeColorRandomizer) {
-    // Backup the current hue and saturation
-    auto readVar = [](const char* key) -> float {
-        std::string cmd = std::string("curl -s 'localhost:8889/consolevarget?key=") + key + "' | cut -d'<' -f1";
-        FILE* pipe = popen(cmd.c_str(), "r");
-        if (!pipe) return 0.f;
-        char buf[64] = {};
-        (void)fgets(buf, sizeof(buf), pipe);
-        pclose(pipe);
-        try {
-            return std::stof(buf);
-        } catch (const std::exception& e) {
-            PRINT_NAMED_WARNING("BehaviorDanceToTheBeat.InitBehavior.ReadVar",
-                                "Failed to parse console var '%s' value '%s': %s", key, buf, e.what());
-            return 0.f;
-        }
-    };
-    origHue = readVar("ProcFace_Hue");
-    origSat = readVar("ProcFace_Saturation");
-  }
-
   TransitionToDancing();
 }
 
@@ -320,7 +300,7 @@ float GetEyeColorSat(int colorval) {
   float Saturation = eyeSat[colorval];
 
   if (IsXray()) {
-    Saturation = Saturation + 0.15;
+    Saturation = Saturation + 0.2;
   }
 
   return Saturation;
@@ -337,8 +317,8 @@ void BehaviorDanceToTheBeat::PlayNextDanceAnim()
   auto* animAction = new PlayAnimationAction(_dVars.danceAnims.front().GetAnimName());
   _dVars.danceAnims.pop_front();
   
-  std::string hueVal;
-  std::string satVal;
+  float hueVal = 0.1f;
+  float satVal = 0.1f;
 
   if (eyeColorRandomizer) {
     auto milliseconds = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
@@ -346,10 +326,8 @@ void BehaviorDanceToTheBeat::PlayNextDanceAnim()
     srand(randSeed);
     int nextEyeColor = rand() % 7;
 
-    hueVal = "curl 'localhost:8889/consolevarset?key=ProcFace_Hue&value="
-        + std::to_string(GetEyeColorHue(nextEyeColor)) + "' &";
-    satVal = "curl 'localhost:8889/consolevarset?key=ProcFace_Saturation&value="
-        + std::to_string(GetEyeColorSat(nextEyeColor)) + "' &";
+    hueVal = GetEyeColorHue(nextEyeColor);
+    satVal = GetEyeColorSat(nextEyeColor);
   }
 
   if (_dVars.danceAnims.empty()) {
@@ -364,8 +342,7 @@ void BehaviorDanceToTheBeat::PlayNextDanceAnim()
       DelegateIfInControl(new ReselectingLoopAnimationAction(_iConfig.eyeHoldAnim));
     });
     if (eyeColorRandomizer) {
-      (void)(system((hueVal.c_str())));
-      (void)(system((satVal.c_str())));
+      GetBEI().GetSettingsManager().SetEyeColorOverride(hueVal, satVal);
     }
     SetNextAnimTriggerTime();
   }
@@ -443,10 +420,7 @@ void BehaviorDanceToTheBeat::StopBackpackLights()
   auto& blc = GetBEI().GetBackpackLightComponent();
   blc.ClearAllBackpackLightConfigs();
   if (eyeColorRandomizer) {
-    std::string hueVal = "curl 'localhost:8889/consolevarset?key=ProcFace_Hue&value=" + std::to_string(origHue) + "'";
-    std::string satVal = "curl 'localhost:8889/consolevarset?key=ProcFace_Saturation&value=" + std::to_string(origSat) + "'";
-    (void)(system((hueVal.c_str())));
-    (void)(system((satVal.c_str())));
+    GetBEI().GetSettingsManager().ClearEyeColorOverride();
   }
 }
 
