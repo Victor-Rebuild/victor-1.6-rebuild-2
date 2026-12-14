@@ -28,6 +28,7 @@
 #include "util/fileUtils/fileUtils.h"
 #include "util/logging/logging.h"
 
+#include <anki/cozmo/shared/factory/emrHelper_vicos.h>
 #include <cstdint>
 #include <sys/wait.h>
 #include <thread>
@@ -948,10 +949,10 @@ namespace Anki
       } else if (eyeColorName == mysteryEyesStr) {
         auto seconds = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
         int32_t randSeed = static_cast<int32_t>(seconds);
-        std::srand(randSeed);
+        srand(randSeed);
 
-        hue = (std::rand() / (double)RAND_MAX) * 1.0;
-        saturation = (std::rand() / (double)RAND_MAX) * 2.0;
+        hue = (rand() / (double)RAND_MAX) * 1.0;
+        saturation = (rand() / (double)RAND_MAX) * (IsXray() ? 2.0 : 1.0);
       }
       // End custom dynamic eye colors
       else
