@@ -199,6 +199,11 @@ void BehaviorDanceToTheBeat::OnBehaviorDeactivated()
   StopBackpackLights();
   UnregisterOnBeatCallback();
   
+  // Revert eye color
+  if (eyeColorRandomizer) {
+    GetBEI().GetSettingsManager().ClearEyeColorOverride();
+  }
+
   // Log DAS event
   const auto& beatDetector = GetBEI().GetBeatDetectorComponent();
   DASMSG(dttb_end, "dttb.end", "DanceToTheBeat deactivated");
@@ -316,19 +321,6 @@ void BehaviorDanceToTheBeat::PlayNextDanceAnim()
   _dVars.playGetoutIfBeatLost = _dVars.danceAnims.front().PlayGetoutIfInterrupted();
   auto* animAction = new PlayAnimationAction(_dVars.danceAnims.front().GetAnimName());
   _dVars.danceAnims.pop_front();
-  
-  float hueVal = 0.1f;
-  float satVal = 0.1f;
-
-  if (eyeColorRandomizer) {
-    auto milliseconds = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
-    unsigned int randSeed = static_cast<unsigned int>(milliseconds);
-    srand(randSeed);
-    int nextEyeColor = rand() % 7;
-
-    hueVal = GetEyeColorHue(nextEyeColor);
-    satVal = GetEyeColorSat(nextEyeColor);
-  }
 
   if (_dVars.danceAnims.empty()) {
     // No more animations to play after this one, so play the get-out after
@@ -341,9 +333,6 @@ void BehaviorDanceToTheBeat::PlayNextDanceAnim()
     DelegateNow(animAction, [this](){
       DelegateIfInControl(new ReselectingLoopAnimationAction(_iConfig.eyeHoldAnim));
     });
-    if (eyeColorRandomizer) {
-      GetBEI().GetSettingsManager().SetEyeColorOverride(hueVal, satVal);
-    }
     SetNextAnimTriggerTime();
   }
   
@@ -387,6 +376,17 @@ void BehaviorDanceToTheBeat::OnBeat()
                 _dVars.listeningForBeats ? "" : " NOT",
                 Util::Time::UniversalTime::GetCurrentTimeInSeconds());
 
+  if (eyeColorRandomizer) {
+    auto milliseconds = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+    unsigned int randSeed = static_cast<unsigned int>(milliseconds);
+    srand(randSeed);
+    int nextEyeColor = rand() % 7;
+
+    float hueVal = GetEyeColorHue(nextEyeColor);
+    float satVal = GetEyeColorSat(nextEyeColor);
+    GetBEI().GetSettingsManager().SetEyeColorOverride(hueVal, satVal);
+  }
+
   if (_iConfig.useBackpackLights) {
     StopBackpackLights();
     auto& blc = GetBEI().GetBackpackLightComponent();
@@ -419,9 +419,6 @@ void BehaviorDanceToTheBeat::StopBackpackLights()
 {
   auto& blc = GetBEI().GetBackpackLightComponent();
   blc.ClearAllBackpackLightConfigs();
-  if (eyeColorRandomizer) {
-    GetBEI().GetSettingsManager().ClearEyeColorOverride();
-  }
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
