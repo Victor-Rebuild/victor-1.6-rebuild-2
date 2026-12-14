@@ -287,30 +287,6 @@ void BehaviorDanceToTheBeat::WhileDancing()
   }
 }
 
-
-// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-float GetEyeColorHue(int colorval) {
-  const float eyeHue[] = {
-      0.42f, 0.05f, 0.11f, 0.21f, 0.57f, 0.83f, 0.30f
-  };
-  float Hue = eyeHue[colorval];
-  return Hue;
-}
-
-// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-float GetEyeColorSat(int colorval) {
-  const float eyeSat[] = {
-      1.00f, 0.95f, 1.00f, 1.00f, 1.00f, 0.76f, 1.00f
-  };
-  float Saturation = eyeSat[colorval];
-
-  if (IsXray()) {
-    Saturation = Saturation + 0.2;
-  }
-
-  return Saturation;
-}
-
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 void BehaviorDanceToTheBeat::PlayNextDanceAnim()
 {
@@ -380,10 +356,9 @@ void BehaviorDanceToTheBeat::OnBeat()
     auto milliseconds = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
     unsigned int randSeed = static_cast<unsigned int>(milliseconds);
     srand(randSeed);
-    int nextEyeColor = rand() % 7;
 
-    float hueVal = GetEyeColorHue(nextEyeColor);
-    float satVal = GetEyeColorSat(nextEyeColor);
+    float hueVal = (rand() / (double)RAND_MAX) * 1.0;
+    float satVal = (rand() / (double)RAND_MAX) * (IsXray() ? 2.0 : 1.0);
     GetBEI().GetSettingsManager().SetEyeColorOverride(hueVal, satVal);
   }
 
