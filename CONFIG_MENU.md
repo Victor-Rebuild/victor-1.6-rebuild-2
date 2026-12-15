@@ -50,8 +50,6 @@ Contains a few options related to updating Vector
 
 - DISABLE UPDATING / ENABLE UPDATING
     - Disables all auto updates. If you're doing dev work for instance and your bot updates it would be pretty annoying, or if you'd rather delay the updates for some other time it'd be worth enabling this option. If auto updates are off this option will become `ENABLE UPDATING`.
-- CHECK FOR UPDATES
-    - It be what it's called
 
 ### CHANGE PERF PROFILE
 Vector has 3 performance profiles provided by Wired. `REGULAR`, `BALANCED`, and `PERFORMANCE`. This is a quick option that sends web requests to wired and tell it to change the performance profile if you don't have a device on hand or your network is too slow to load Wired.
@@ -76,8 +74,11 @@ Vector has 3 performance profiles provided by Wired. `REGULAR`, `BALANCED`, and 
 ### USE BETA ALEXA / USE MODERN ALEXA
 Old beta Alexa actually had it's voice run through the stock Vector voice filter instead of having it's own unfiltered channel. This restores that behavior.
 
-### DTTB RANDOM EYES
-On every beat Vector will randomly change his eye color to one of the eye color presets he has, and reverts it once he's done dancing.
+### DTTB EYE SETTINGS
+- USE NORMAL EYES / USE RANDOM EYES
+    - On every beat Vector will randomly change his eye color to one of the eye color presets he has, and reverts it once he's done dancing.
+- USE RAND COLORS / USE STOCK COLORS
+    - Have the random eyes be either fully random values, or have them be randomized from Vector's stock presets.
 
 ### USE VIC-CLOUDLESS / USE NORMAL CLOUD
 vic-cloudless is a modified version of vic-cloud developed by [Wire](https://github.com/kercre123/vic-cloudless). It allows Vector to process voice commands locally on himself without needing a seperate Voice Command server. The version in rebuild uses my [fork](https://github.com/Victor-Rebuild/vic-cloudswitch/tree/1.6-rebuild) which allows it to work in cloud and cloudless mode.

@@ -140,7 +140,7 @@ static bool HasAuthAccess()
 // Return true if we can connect to the rebuild OTA server
 static bool HasOTAAccess()
 {
-  return Anki::Util::InternetUtils::CanConnectToHostName("ota.anki2.ca", 7070);
+  return Anki::Util::InternetUtils::CanConnectToHostName("ota.anki2.ca", 443);
 }
 
 namespace {
@@ -311,7 +311,9 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
   ADD_SCREEN_WITH_COLORED_TEXT(SetFrequency, SetFrequency, {ColoredTextLine("SET SPEED TO?", NamedColors::ORANGE)});
 
   // DTTB
-  ADD_SCREEN_WITH_COLORED_TEXT(DTTBRandomEyes, DTTBRandomEyes, {ColoredTextLine("TOGGLE DTTB EYES?", NamedColors::GREEN)});
+  ADD_SCREEN_WITH_COLORED_TEXT(DTTBEyeSettings, DTTBEyeSettings, {ColoredTextLine("DTTB SETTINGS", NamedColors::GREEN)});
+  ADD_SCREEN_WITH_COLORED_TEXT(DTTBRandomEyes, DTTBRandomEyes, {ColoredTextLine(_dttbUseRandomEyes ? "USE NORMAL EYES?" : "USE RANDOM EYES?", NamedColors::GREEN)});
+  ADD_SCREEN_WITH_COLORED_TEXT(DTTBRandEyesVictorColors, DTTBRandEyesVictorColors, {ColoredTextLine(_dttbUseVictorColors ? "USE RAND COLORS?" : "USE STOCK COLORS?", NamedColors::GREEN)});
 
   // FPS
   ADD_SCREEN_WITH_COLORED_TEXT(Toggle30fps, Toggle30fps, {ColoredTextLine(_using30fps() ? "TOGGLE 60 FPS?" : "TOGGLE 30 FPS?", NamedColors::GREEN)});
@@ -396,6 +398,9 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
 
   ADD_SCREEN(BuildInfo, Main);
 
+  const std::string backText = "BACK";
+  const std::string confirmText = "CONFIRM";
+  const std::string exitText = "EXIT";
 
   // ========== Screen Customization ========= 
   // Enter/Exit fcns, menu items, timeouts
@@ -454,7 +459,7 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
   };
   SET_ENTER_ACTION(Main, mainEnterFcn);
 
-  ADD_MENU_ITEM(Main, "EXIT", None);
+  ADD_MENU_ITEM(Main, exitText, None);
 #ifndef STANDALONE_SIM
   ADD_MENU_ITEM(Main, IsXray() ? "DATA" : "DATA OPTIONS", UserDataSubmenu);
 #endif
@@ -462,7 +467,7 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
 
 #ifndef STANDALONE_SIM
   // === User Data Menu ===
-  ADD_MENU_ITEM(UserDataSubmenu, "EXIT", Main);
+  ADD_MENU_ITEM(UserDataSubmenu, exitText, Main);
   ADD_MENU_ITEM(UserDataSubmenu, "REONBOARD", Reonboard);
   ADD_MENU_ITEM(UserDataSubmenu, "SKIP ONBOARDING", SkipOnboarding)
   ADD_MENU_ITEM(UserDataSubmenu, "CLEAR USER DATA", ClearUserData);
@@ -470,7 +475,7 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
 #endif
 
   // === Self test screen ===
-  ADD_MENU_ITEM(SelfTest, "BACK", ConfigurationSubmenu);
+  ADD_MENU_ITEM(SelfTest, backText, ConfigurationSubmenu);
   FaceInfoScreen::MenuItemAction confirmSelfTest = [animStreamer, this]() {
     animStreamer->Abort();
     animStreamer->EnableKeepFaceAlive(false, 0);
@@ -478,7 +483,7 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
     RobotInterface::SendAnimToEngine(RobotInterface::StartSelfTest());
     return ScreenName::SelfTestRunning;
   };
-  ADD_MENU_ITEM_WITH_ACTION(SelfTest, "CONFIRM", confirmSelfTest);
+  ADD_MENU_ITEM_WITH_ACTION(SelfTest, confirmText, confirmSelfTest);
   DISABLE_TIMEOUT(SelfTestRunning);
 
 #ifndef STANDALONE_SIM
@@ -486,8 +491,8 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
     (void)system("curl 'http://localhost:8888/consolefunccall' -X POST --data-raw 'func=Exit Onboarding - Mark Complete&args=' &");
     return ScreenName::None;
   };
-  ADD_MENU_ITEM(SkipOnboarding, "BACK", UserDataSubmenu);
-  ADD_MENU_ITEM_WITH_ACTION(SkipOnboarding, "CONFIRM", confirmSkipOnboarding);
+  ADD_MENU_ITEM(SkipOnboarding, backText, UserDataSubmenu);
+  ADD_MENU_ITEM_WITH_ACTION(SkipOnboarding, confirmText, confirmSkipOnboarding);
 
   // Clear User Data menu
   FaceInfoScreen::MenuItemAction confirmClearUserData = [this]() {
@@ -502,8 +507,8 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
     this->Reboot();
     return ScreenName::Rebooting;
   };
-  ADD_MENU_ITEM(ClearUserData, "BACK", UserDataSubmenu);
-  ADD_MENU_ITEM_WITH_ACTION(ClearUserData, "CONFIRM", confirmClearUserData);
+  ADD_MENU_ITEM(ClearUserData, backText, UserDataSubmenu);
+  ADD_MENU_ITEM_WITH_ACTION(ClearUserData, confirmText, confirmClearUserData);
   SET_TIMEOUT(ClearUserDataFail, 3.f, UserDataSubmenu);
 #endif
 
@@ -527,13 +532,13 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
     (void)system("curl 'http://localhost:8080/api/extra/restartvic' &");
     return ScreenName::Reonboarding;
   };
-  ADD_MENU_ITEM(Reonboard, "BACK", UserDataSubmenu);
-  ADD_MENU_ITEM_WITH_ACTION(Reonboard, "CONFIRM", confirmReonboard);
+  ADD_MENU_ITEM(Reonboard, backText, UserDataSubmenu);
+  ADD_MENU_ITEM_WITH_ACTION(Reonboard, confirmText, confirmReonboard);
   DISABLE_TIMEOUT(Reonboard);
 #endif
 
   // === Screen 1 ===
-  ADD_MENU_ITEM(ConfigurationSubmenu, "EXIT", Main);
+  ADD_MENU_ITEM(ConfigurationSubmenu, exitText, Main);
   ADD_MENU_ITEM(ConfigurationSubmenu, "SELF TEST", SelfTest);
 #ifndef STANDALONE_SIM
   ADD_MENU_ITEM(ConfigurationSubmenu, "CHANGE SLOT", SwitchSlot);
@@ -543,7 +548,7 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
   DISABLE_TIMEOUT(ConfigurationSubmenu)
 
   // === Screen 2 ===
-  ADD_MENU_ITEM(ConfigurationSubmenu2, "EXIT", Main);
+  ADD_MENU_ITEM(ConfigurationSubmenu2, exitText, Main);
   ADD_MENU_ITEM(ConfigurationSubmenu2, _using30fps() ? "TOGGLE 60 FPS" : "TOGGLE 30 FPS", Toggle30fps);
   ADD_MENU_ITEM(ConfigurationSubmenu2, "SLEEP SETTINGS", SleepSettings);
 #ifndef STANDALONE_SIM
@@ -553,13 +558,13 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
   DISABLE_TIMEOUT(ConfigurationSubmenu2)
 
   // === Screen 3 ===
-  ADD_MENU_ITEM(ConfigurationSubmenu3, "EXIT", Main);
+  ADD_MENU_ITEM(ConfigurationSubmenu3, exitText, Main);
   ADD_MENU_ITEM(ConfigurationSubmenu3, "TTS SETTINGS", TTS)
   ADD_MENU_ITEM(ConfigurationSubmenu3, _classicAlexa ? "USE MODERN ALEXA" : "USE BETA ALEXA", OldNewAlexa);
-  ADD_MENU_ITEM(ConfigurationSubmenu3, "DTTB RANDOM EYES", DTTBRandomEyes);
   if (Util::FileUtils::DirectoryExists("/anki/data/cloudswitch/")) {
     ADD_MENU_ITEM(ConfigurationSubmenu3, _cloudlessEnabled ? "USE NORMAL CLOUD" : "USE VIC-CLOUDLESS", Cloudless);
   }
+  ADD_MENU_ITEM(ConfigurationSubmenu3, "DTTB EYE SETTINGS", DTTBEyeSettings);
   DISABLE_TIMEOUT(ConfigurationSubmenu3)
 
 #ifndef STANDALONE_SIM
@@ -570,11 +575,11 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
     this->Reboot();
     return ScreenName::SwitchSlotReboot;
   };
-  ADD_MENU_ITEM(SwitchSlot, "BACK", ConfigurationSubmenu);
-  ADD_MENU_ITEM_WITH_ACTION(SwitchSlot, "CONFIRM", confirmSlotSwitch);
+  ADD_MENU_ITEM(SwitchSlot, backText, ConfigurationSubmenu);
+  ADD_MENU_ITEM_WITH_ACTION(SwitchSlot, confirmText, confirmSlotSwitch);
 #endif
 
-  ADD_MENU_ITEM(BackpackLightsMenu, "BACK", ConfigurationSubmenu);
+  ADD_MENU_ITEM(BackpackLightsMenu, backText, ConfigurationSubmenu);
   if (_userlights()) {
     ADD_MENU_ITEM(BackpackLightsMenu, "CUSTOM LIGHTS ON", BackpackLightsMenu);
   } else if (_wireoslights()) {
@@ -593,10 +598,10 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
 
     return ScreenName::ConfigurationSubmenu;
   };
-  ADD_MENU_ITEM(BackpackLights, "BACK", BackpackLightsMenu);
-  ADD_MENU_ITEM_WITH_ACTION(BackpackLights, "CONFIRM", confirmToggleWireOSAnkiLights);
+  ADD_MENU_ITEM(BackpackLights, backText, BackpackLightsMenu);
+  ADD_MENU_ITEM_WITH_ACTION(BackpackLights, confirmText, confirmToggleWireOSAnkiLights);
 
-  ADD_MENU_ITEM(BackpackLightsDot, "BACK", BackpackLightsMenu);
+  ADD_MENU_ITEM(BackpackLightsDot, backText, BackpackLightsMenu);
   ADD_MENU_ITEM(BackpackLightsDot, "TOGGLE FADING", BackpackLightsDotFade);
   ADD_MENU_ITEM(BackpackLightsDot, "TOGGLE BLINKING", BackpackLightsDotBlink);
 
@@ -609,8 +614,8 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
 
     return ScreenName::ConfigurationSubmenu;
   };
-  ADD_MENU_ITEM(BackpackLightsDotFade, "BACK", BackpackLightsDot);
-  ADD_MENU_ITEM_WITH_ACTION(BackpackLightsDotFade, "CONFIRM", confirmToggleDotLightFade);
+  ADD_MENU_ITEM(BackpackLightsDotFade, backText, BackpackLightsDot);
+  ADD_MENU_ITEM_WITH_ACTION(BackpackLightsDotFade, confirmText, confirmToggleDotLightFade);
 
   // === Blink dot light screen ===
   FaceInfoScreen::MenuItemAction confirmToggleDotLightBlink = [this] {
@@ -621,8 +626,8 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
 
     return ScreenName::ConfigurationSubmenu;
   };
-  ADD_MENU_ITEM(BackpackLightsDotBlink, "BACK", BackpackLightsDot);
-  ADD_MENU_ITEM_WITH_ACTION(BackpackLightsDotBlink, "CONFIRM", confirmToggleDotLightBlink);
+  ADD_MENU_ITEM(BackpackLightsDotBlink, backText, BackpackLightsDot);
+  ADD_MENU_ITEM_WITH_ACTION(BackpackLightsDotBlink, confirmText, confirmToggleDotLightBlink);
 
 #ifndef STANDALONE_SIM
   // === Recovery screen ===
@@ -631,8 +636,8 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
     (void)system("/usr/sbin/reboot recovery");
     return ScreenName::Rebooting;
   };
-  ADD_MENU_ITEM(BootRecovery, "BACK", ConfigurationSubmenu);
-  ADD_MENU_ITEM_WITH_ACTION(BootRecovery, "CONFIRM", confirmBootRecovery);
+  ADD_MENU_ITEM(BootRecovery, backText, ConfigurationSubmenu);
+  ADD_MENU_ITEM_WITH_ACTION(BootRecovery, confirmText, confirmBootRecovery);
 
   // === Change CPU/RAM speed ===
   FaceInfoScreen::MenuItemAction confirmSetSpeedReg = [] {
@@ -652,7 +657,7 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
     (void)system("curl 'http://localhost:8080/api/mods/FreqChange/set?freq=2' &");
     return ScreenName::ConfigurationSubmenu2;
   };
-  ADD_MENU_ITEM(SetFrequency, "BACK", ConfigurationSubmenu2);
+  ADD_MENU_ITEM(SetFrequency, backText, ConfigurationSubmenu2);
   ADD_MENU_ITEM_WITH_ACTION(SetFrequency, "REGULAR", confirmSetSpeedReg);
   ADD_MENU_ITEM_WITH_ACTION(SetFrequency, "BALANCED", confirmSetSpeedBal);
   ADD_MENU_ITEM_WITH_ACTION(SetFrequency, "PERFORMANCE", confirmSetSpeedPerf);
@@ -671,8 +676,8 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
 
     return ScreenName::ConfigurationSubmenu2;
   };
-  ADD_MENU_ITEM(Toggle30fps, "BACK", ConfigurationSubmenu2);
-  ADD_MENU_ITEM_WITH_ACTION(Toggle30fps, "CONFIRM", confirmToggle30fps);
+  ADD_MENU_ITEM(Toggle30fps, backText, ConfigurationSubmenu2);
+  ADD_MENU_ITEM_WITH_ACTION(Toggle30fps, confirmText, confirmToggle30fps);
 
 #ifndef STANDALONE_SIM
   // === Update Settings ===
@@ -688,15 +693,15 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
 
     return ScreenName::ConfigurationSubmenu2;
   };
-  ADD_MENU_ITEM(AutoUpdates, "BACK", ConfigurationSubmenu2);
+  ADD_MENU_ITEM(AutoUpdates, backText, ConfigurationSubmenu2);
   ADD_MENU_ITEM(AutoUpdates, checkAutoUpdatesOn() ? "DISABLE UPDATING" : "ENABLE UPDATING", DisableAutoUpdates);
-  ADD_MENU_ITEM(DisableAutoUpdates, "BACK", AutoUpdates);
-  ADD_MENU_ITEM_WITH_ACTION(DisableAutoUpdates, "CONFIRM", confirmAutoUpdates);
+  ADD_MENU_ITEM(DisableAutoUpdates, backText, AutoUpdates);
+  ADD_MENU_ITEM_WITH_ACTION(DisableAutoUpdates, confirmText, confirmAutoUpdates);
   DISABLE_TIMEOUT(AutoUpdates);
 #endif
 
   // Sleep settings
-  ADD_MENU_ITEM(SleepSettings, "BACK", ConfigurationSubmenu2);
+  ADD_MENU_ITEM(SleepSettings, backText, ConfigurationSubmenu2);
   ADD_MENU_ITEM(SleepSettings, _disablePersonCheck ? "ENABLE RTP" : "DISABLE RTP", RTP);
   ADD_MENU_ITEM(SleepSettings, _disableReactToSound ? "ENABLE RTS" : "DISABLE RTS", RTS);
   ADD_MENU_ITEM(SleepSettings, _snoringDisabled ? "ENABLE SNORING" : "DISABLE SNORING", Snoring);
@@ -709,8 +714,8 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
 
     return ScreenName::SleepSettings;
   };
-  ADD_MENU_ITEM(Snoring, "BACK", SleepSettings);
-  ADD_MENU_ITEM_WITH_ACTION(Snoring, "CONFIRM", confirmToggleSnoring);
+  ADD_MENU_ITEM(Snoring, backText, SleepSettings);
+  ADD_MENU_ITEM_WITH_ACTION(Snoring, confirmText, confirmToggleSnoring);
 
   // === Toggle React to Person ===
   FaceInfoScreen::MenuItemAction confirmToggleRTP = [this] {
@@ -721,8 +726,8 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
 
     return ScreenName::SleepSettings;
   };
-  ADD_MENU_ITEM(RTP, "BACK", SleepSettings);
-  ADD_MENU_ITEM_WITH_ACTION(RTP, "CONFIRM", confirmToggleRTP);
+  ADD_MENU_ITEM(RTP, backText, SleepSettings);
+  ADD_MENU_ITEM_WITH_ACTION(RTP, confirmText, confirmToggleRTP);
 
   // === Toggle React to Sound ===
   FaceInfoScreen::MenuItemAction confirmToggleRTS = [this] {
@@ -733,23 +738,40 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
 
     return ScreenName::SleepSettings;
   };
-  ADD_MENU_ITEM(RTS, "BACK", SleepSettings);
-  ADD_MENU_ITEM_WITH_ACTION(RTS, "CONFIRM", confirmToggleRTS);
+  ADD_MENU_ITEM(RTS, backText, SleepSettings);
+  ADD_MENU_ITEM_WITH_ACTION(RTS, confirmText, confirmToggleRTS);
+
+  // DTTB SETTINGS
+  ADD_MENU_ITEM(DTTBEyeSettings, backText, ConfigurationSubmenu3);
+  ADD_MENU_ITEM(DTTBEyeSettings, _dttbUseRandomEyes ? "USE NORMAL EYES" : "USE RANDOM EYES", DTTBRandomEyes)
+  ADD_MENU_ITEM(DTTBEyeSettings, _dttbUseVictorColors ? "USE RAND COLORS" : "USE STOCK COLORS", DTTBRandEyesVictorColors)
 
   // === DTTB random eye colors screen ===
   FaceInfoScreen::MenuItemAction confirmToggleDTTBEyes = [this] {
     LOG_INFO("FaceInfoScreenManager.SwapDTTBEyes.Confirmed", "");
-    RebuildToggles::SetBool(_context->GetDataPlatform(), "dttbRandomEyes", !RebuildToggles::GetBool("dttbRandomEyes"));
+    RebuildToggles::SetBool(_context->GetDataPlatform(), "dttbRandomEyes", !_dttbUseRandomEyes);
 
     isRestartRequired = true;
 
-    return ScreenName::ConfigurationSubmenu3;
+    return ScreenName::DTTBEyeSettings;
   };
-  ADD_MENU_ITEM(DTTBRandomEyes, "BACK", ConfigurationSubmenu3);
-  ADD_MENU_ITEM_WITH_ACTION(DTTBRandomEyes, "CONFIRM", confirmToggleDTTBEyes);
+  ADD_MENU_ITEM(DTTBRandomEyes, backText, DTTBEyeSettings);
+  ADD_MENU_ITEM_WITH_ACTION(DTTBRandomEyes, confirmText, confirmToggleDTTBEyes);
+
+  // === DTTB random eye colors use preset colors screen ===
+  FaceInfoScreen::MenuItemAction confirmToggleDTTBEyesVictorColors = [this] {
+    LOG_INFO("FaceInfoScreenManager.SwapDTTBEyes.Confirmed", "");
+    RebuildToggles::SetBool(_context->GetDataPlatform(), "dttbRandomEyesStockColors", !_dttbUseVictorColors);
+
+    isRestartRequired = true;
+
+    return ScreenName::DTTBEyeSettings;
+  };
+  ADD_MENU_ITEM(DTTBRandEyesVictorColors, backText, DTTBEyeSettings);
+  ADD_MENU_ITEM_WITH_ACTION(DTTBRandEyesVictorColors, confirmText, confirmToggleDTTBEyesVictorColors);
 
   // TTS settings
-  ADD_MENU_ITEM(TTS, "BACK", ConfigurationSubmenu3);
+  ADD_MENU_ITEM(TTS, backText, ConfigurationSubmenu3);
   ADD_MENU_ITEM(TTS, _classicVectorTTS ? "USE MODERN TTS" : "USE 0.11 TTS", ClassicVectorTTS);
   ADD_MENU_ITEM(TTS, _disableTTSProcessing ? "ENABLE TTS PROC?" : "DISABLE TTS PROC?", DisableTTSProcessing);
 
@@ -761,8 +783,8 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
 
     return ScreenName::TTS;
   };
-  ADD_MENU_ITEM(ClassicVectorTTS, "BACK", TTS);
-  ADD_MENU_ITEM_WITH_ACTION(ClassicVectorTTS, "CONFIRM", confirmOldNewTTS);
+  ADD_MENU_ITEM(ClassicVectorTTS, backText, TTS);
+  ADD_MENU_ITEM_WITH_ACTION(ClassicVectorTTS, confirmText, confirmOldNewTTS);
 
   // === Enable/Disable TTS processing screen ===
   FaceInfoScreen::MenuItemAction confirmEnableDisableTTSProc = [this] {
@@ -772,8 +794,8 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
 
     return ScreenName::TTS;
   };
-  ADD_MENU_ITEM(DisableTTSProcessing, "BACK", TTS);
-  ADD_MENU_ITEM_WITH_ACTION(DisableTTSProcessing, "CONFIRM", confirmEnableDisableTTSProc);
+  ADD_MENU_ITEM(DisableTTSProcessing, backText, TTS);
+  ADD_MENU_ITEM_WITH_ACTION(DisableTTSProcessing, confirmText, confirmEnableDisableTTSProc);
 
   // === Old/New alexa screen ===
   FaceInfoScreen::MenuItemAction confirmOldNewAlexa = [this] {
@@ -783,8 +805,8 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
 
     return ScreenName::ConfigurationSubmenu3;
   };
-  ADD_MENU_ITEM(OldNewAlexa, "BACK", ConfigurationSubmenu3);
-  ADD_MENU_ITEM_WITH_ACTION(OldNewAlexa, "CONFIRM", confirmOldNewAlexa);
+  ADD_MENU_ITEM(OldNewAlexa, backText, ConfigurationSubmenu3);
+  ADD_MENU_ITEM_WITH_ACTION(OldNewAlexa, confirmText, confirmOldNewAlexa);
 
   // === Cloudless screen ===
   FaceInfoScreen::MenuItemAction confirmToggleCloudless = [this] {
@@ -799,8 +821,8 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
 
     return ScreenName::ConfigurationSubmenu3;
   };
-  ADD_MENU_ITEM(Cloudless, "BACK", ConfigurationSubmenu3);
-  ADD_MENU_ITEM_WITH_ACTION(Cloudless, "CONFIRM", confirmToggleCloudless);
+  ADD_MENU_ITEM(Cloudless, backText, ConfigurationSubmenu3);
+  ADD_MENU_ITEM_WITH_ACTION(Cloudless, confirmText, confirmToggleCloudless);
 
   // === Camera screen ===
   FaceInfoScreen::ScreenAction cameraEnterAction = [this]() {
@@ -2667,6 +2689,7 @@ bool FaceInfoScreenManager::ScreenNeedsVerticalMenu(const ScreenName& screenName
     case ScreenName::ConfigurationSubmenu2:
     case ScreenName::ConfigurationSubmenu3:
     case ScreenName::DisableAutoUpdates:
+    case ScreenName::DTTBEyeSettings:
     case ScreenName::SleepSettings:
     case ScreenName::SetFrequency:
     case ScreenName::TTS:

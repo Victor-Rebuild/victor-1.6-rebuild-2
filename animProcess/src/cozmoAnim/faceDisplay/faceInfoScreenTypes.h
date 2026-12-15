@@ -63,7 +63,7 @@ enum class ScreenName : uint8_t {
   ToggleMute, // Quick animation to show change in microphone mute state
   ToF,
 
- // Start rebuild custom screens
+  // Start rebuild custom screens
   AutoUpdates,
   BackpackLights,
   BackpackLightsDot,
@@ -79,7 +79,9 @@ enum class ScreenName : uint8_t {
   ConfigurationSubmenu3, // ^^
   DisableAutoUpdates,
   DisableTTSProcessing,
+  DTTBEyeSettings,
   DTTBRandomEyes,
+  DTTBRandEyesVictorColors,
   OldNewAlexa,
   Reloading,
   RTP,

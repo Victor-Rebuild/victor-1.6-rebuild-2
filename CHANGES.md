@@ -33,6 +33,8 @@
 - Bunch of old prototype anims have been reimplemented
 - Unused sleep and low battery anim implmemented
 - Now plays the wakeup after onboarding is finished from web setup (Code from Viccyware)
+- Older sunny weather animation
+- Something on April 1st
 
 ## Behavior related changes
 - Unintentional and Intentional performances ([Anki Commit 1](https://github.com/kercre123/victor/commit/d3fa225) [Anki Commit 2](https://github.com/kercre123/victor/commit/2184b33))
@@ -53,8 +55,13 @@
 - Keepaway now has a dedicated Voice Command and can also activate with the "do a trick" Voice Command
 - Play cubedrive with Vector, ask, "Play Cubedrive" to play!
 - You can now play rock paper scissors with Vector! Ask "Play rock paper scissors" to play!
+- Vector can flip a coin! Ask "flip a coin" to try your luck!
 - Vector can either explore or socialize if he leaves the charger to try and dance to the beat
 - Fistbump voice command looks for faces
+- Dance to the beat can randomly change the eye colors
+- Lowlight charger search now sets the eye color to white in order to brighten the area more
+- Lowlight charger does 2 passes to make detection better
+- Vector randomly plays snake
 
 ## Cloud changes
 - vic-cloud that works with wirepod and regular servers from WireOS
@@ -64,13 +71,15 @@
 
 ## Miscellaneous changes
 - Improved Japanese, French and German TTS voices
+- 0.11 TTS can be toggled
 - Proper translations for each language
 - Upped temprature limit for Vector 2.0
 - Support for DVT bodyboards (Code used from WireOS)
 - Compiling with -O2 and fast math
-- Picovoice 1.5 for customizable wakeword (Code used from WireOS)
+- Picovoice 1.5 for customizable wakeword (Alexa and Hey Vector, some code used from WireOS)
 - C++ upgrade engine from WireOS
 - Reonboard menu to easily connect Vector to the voice command server
+- CCIS has colored text
 - Change slot option in CCIS to change Vector's system slot
 - Useful configuration menu in CCIS [MORE INFO:](/CONFIG_MENU.md)
 - Gamma correction and camera denoiser from WireOS
@@ -79,6 +88,7 @@
 - Can load custom eye color and TTS configs from `/data/data/rebuild/ tts_config.json and eye_color_config.json`
 - Can give Vector a name and pronouns in `robot-ip:8080`, can ask for name and pronount by asking: "what is your name" and "what are your pronouns"
 - Added the ability to set locale in `robot-ip:8888/consolevars` under the `RobotSettings` tab
+- hardfp and newer linux base (Me + Wire)
 
 ## Configuration options added to CCIS
 All of these are available under the `CONF` or `CONFIGURATION` menu in CCIS:

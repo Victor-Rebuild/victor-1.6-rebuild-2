@@ -270,6 +270,8 @@ private:
   const bool _disablePersonCheck = RebuildToggles::GetBool("disablePersonCheck");
   const bool _disableReactToSound = RebuildToggles::GetBool("disableReactToSound");
   const bool _disableTTSProcessing = RebuildToggles::GetBool("disableTTSProcessing");
+  const bool _dttbUseRandomEyes = RebuildToggles::GetBool("dttbRandomEyes");
+  const bool _dttbUseVictorColors = RebuildToggles::GetBool("dttbRandomEyesStockColors");
 
   std::string _sysconVersion = "";
   
