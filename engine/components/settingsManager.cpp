@@ -28,7 +28,6 @@
 #include "util/fileUtils/fileUtils.h"
 #include "util/logging/logging.h"
 
-#include <anki/cozmo/shared/factory/emrHelper_vicos.h>
 #include <cstdint>
 #include <sys/wait.h>
 #include <thread>
