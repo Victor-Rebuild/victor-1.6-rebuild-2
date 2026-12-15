@@ -108,7 +108,10 @@ private:
   void UnregisterOnBeatCallback();
   
   // Should we use the eye color randomizer?
-  const bool eyeColorRandomizer = RebuildToggles::GetBool("dttbRandomEyes");
+  const bool _eyeColorRandomizer = RebuildToggles::GetBool("dttbRandomEyes");
+
+  // Should we use the stock eye colors?
+  const bool _eyeColorRandomizerUseStockColors = RebuildToggles::GetBool("dttbRandomEyesStockColors");
 };
 
 
