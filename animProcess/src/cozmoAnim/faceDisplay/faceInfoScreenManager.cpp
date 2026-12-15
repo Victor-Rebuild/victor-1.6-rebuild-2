@@ -1815,8 +1815,7 @@ void FaceInfoScreenManager::DrawServerInfo()
   if (jsonContents.empty()) {
     jsonContents = Anki::Util::FileUtils::ReadFile(kServerConfigDefaultFilePath);
     reader.parse(jsonContents, config);
-    std::string chipperUrl = config["chipper"].asString();
-    servConf = chipperUrl;
+    servConf = config["chipper"].asString();
     _usesCustServConfig = false;
     _usesEscapePod = false;
   }
@@ -1824,8 +1823,7 @@ void FaceInfoScreenManager::DrawServerInfo()
   if (_usesCustServConfig) {
     if (reader.parse(jsonContents, config)) {
       if (config.isMember("chipper") && config["chipper"].isString()) {
-        std::string chipperUrl = config["chipper"].asString();
-        servConf = chipperUrl;
+        servConf = config["chipper"].asString();
       } else {
         LOG_WARNING("Failed to Find chipper url in the server config file. Could the config be empty?", "");
         servConf = "Invalid";
@@ -2461,18 +2459,7 @@ void FaceInfoScreenManager::EnableMirrorModeScreen(bool enable)
 void FaceInfoScreenManager::DrawScratch()
 {
 
-  if (_currScreen == GetScreen(ScreenName::AutoUpdates) ||
-      _currScreen == GetScreen(ScreenName::BackpackLightsMenu) ||
-      _currScreen == GetScreen(ScreenName::BackpackLightsDot) ||
-      _currScreen == GetScreen(ScreenName::Camera) ||
-      _currScreen == GetScreen(ScreenName::ConfigurationSubmenu) ||
-      _currScreen == GetScreen(ScreenName::ConfigurationSubmenu2) ||
-      _currScreen == GetScreen(ScreenName::ConfigurationSubmenu3) ||
-      _currScreen == GetScreen(ScreenName::DisableAutoUpdates) ||
-      _currScreen == GetScreen(ScreenName::SleepSettings) ||
-      _currScreen == GetScreen(ScreenName::SetFrequency) ||
-      _currScreen == GetScreen(ScreenName::TTS) ||
-      _currScreen == GetScreen(ScreenName::UserDataSubmenu))
+  if (ScreenNeedsVerticalMenu(GetCurrScreenName()))
   {
     _currScreen->DrawMenuVertical(*_scratchDrawingImg);
   } else {
@@ -2564,7 +2551,7 @@ void FaceInfoScreenManager::UpdateCameraTestMode(uint32_t curTime_ms)
   }
 }
 
-bool FaceInfoScreenManager::CanEnterPairingFromScreen( const ScreenName& screenName) const
+bool FaceInfoScreenManager::CanEnterPairingFromScreen(const ScreenName& screenName) const
 {
   switch (screenName)
   {
@@ -2607,6 +2594,27 @@ bool FaceInfoScreenManager::ScreenNeedsWait(const ScreenName& screenName) const
     case ScreenName::AlexaPairingExpired:
     case ScreenName::ToggleMute:
     case ScreenName::AlexaNotification:
+      return true;
+    default:
+      return false;
+  }
+}
+
+bool FaceInfoScreenManager::ScreenNeedsVerticalMenu(const ScreenName& screenName) const
+{
+  switch (screenName) {
+    case ScreenName::AutoUpdates:
+    case ScreenName::BackpackLightsMenu:
+    case ScreenName::BackpackLightsDot:
+    case ScreenName::Camera:
+    case ScreenName::ConfigurationSubmenu:
+    case ScreenName::ConfigurationSubmenu2:
+    case ScreenName::ConfigurationSubmenu3:
+    case ScreenName::DisableAutoUpdates:
+    case ScreenName::SleepSettings:
+    case ScreenName::SetFrequency:
+    case ScreenName::TTS:
+    case ScreenName::UserDataSubmenu:
       return true;
     default:
       return false;

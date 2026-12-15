@@ -153,7 +153,7 @@ private:
   
   // Returns true if screenName is one of the screens that allow the user to enter pairing when
   // double pressing the backpack and on the charger
-  bool CanEnterPairingFromScreen( const ScreenName& screenName) const;
+  bool CanEnterPairingFromScreen(const ScreenName& screenName) const;
   
   // Returns true if screenName is an Alexa screen
   bool IsAlexaScreen(const ScreenName& screenName) const;
@@ -161,6 +161,9 @@ private:
   // Returns true if screenName is a screen that should cause the behavior system to Wait.
   // Note that Pairing is handled another way, so is not included here.
   bool ScreenNeedsWait(const ScreenName& screenName) const;
+
+  // Which screens need a vertical menu?
+  bool ScreenNeedsVerticalMenu(const ScreenName& screenName) const;
 
   // Process wheel, head, lift, button motion for menu navigation
   void ProcessMenuNavigation(const RobotState& state);
