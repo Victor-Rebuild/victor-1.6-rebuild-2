@@ -506,7 +506,7 @@ void SafeNumericCast(const FromType& fromVal, ToType& toVal, const char* debugNa
       }
 
       // 60fps sprites
-      if (!_using30fps() && _using60Sprites() && SequenceShouldAdvance() && !_compositeImageUpdated &&
+      if (!_using30fps() && SequenceShouldAdvance() && !_compositeImageUpdated &&
           (curFrame + 1 < _compositeImage->GetFullLoopLength()) &&
           NewImageContentAvailable(timeSinceAnimStart_ms))
       {

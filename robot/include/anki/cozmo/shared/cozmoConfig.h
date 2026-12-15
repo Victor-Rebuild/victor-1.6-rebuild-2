@@ -355,6 +355,7 @@ namespace Vector {
   const u32 ANIM_TIME_STEP_POWERSAVE_US = ANIM_TIME_STEP_POWERSAVE_MS * 1000;
   
   inline bool& _using30fps() {
+#ifndef STANDALONE_SIM
     static bool initialized = false;
     static bool value = false;
     struct stat buffer;
@@ -365,19 +366,10 @@ namespace Vector {
     }
 
     return value;
-  }
-
-  inline bool& _using60Sprites() {
-    static bool initialized = false;
-    static bool value = false;
-    struct stat buffer;
-
-    if (!initialized) {
-      value = (stat("/data/data/rebuild/using-60-sprites", &buffer) == 0);
-      initialized = true;
-    }
-
+#else
+    static bool value = true;
     return value;
+#endif
   }
 
   // Toggle between 30 and 60fps
