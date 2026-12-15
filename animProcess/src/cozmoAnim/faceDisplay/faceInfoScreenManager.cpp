@@ -131,6 +131,18 @@ bool namedRobot() {
   }
 }
 
+// Return true if we can connect to the rebuild accounts api
+static bool HasAuthAccess()
+{
+  return Anki::Util::InternetUtils::CanConnectToHostName("anki2.ca", 7070);
+}
+
+// Return true if we can connect to the rebuild OTA server
+static bool HasOTAAccess()
+{
+  return Anki::Util::InternetUtils::CanConnectToHostName("ota.anki2.ca", 7070);
+}
+
 namespace {
   // Number of tics that a wheel needs to be moving for before it registers
   // as a signal to move the menu cursor
@@ -150,6 +162,8 @@ namespace {
 
   // Variables for performing connectivity checks in threads
   // and triggering redrawing of screens
+  std::atomic<bool> _hasAuthAccess{false};
+  std::atomic<bool> _hasOTAAccess{false};
   std::atomic<bool> _redrawNetwork{false};
   std::atomic<bool> _testingNetwork{true};
   std::atomic<CloudMic::ConnectionCode> _networkStatus{CloudMic::ConnectionCode::Connectivity};
@@ -273,12 +287,6 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
   // * Camera
   const bool hideSpecialDebugScreens = (FACTORY_TEST && Factory::GetEMR()->fields.PLAYPEN_PASSED_FLAG) || !ANKI_DEV_CHEATS;  // TODO: Use this line in master
 
-  ADD_SCREEN(None, None);
-  ADD_SCREEN(Pairing, Pairing);
-  ADD_SCREEN(FAC, None);
-  ADD_SCREEN(CustomText, None);
-  ADD_SCREEN(Main, Network);
-
   // Start rebuild custom screens
 
   // Alexa
@@ -326,7 +334,7 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
 
   // Transitions
   ADD_SCREEN_WITH_COLORED_TEXT(Reloading, Reloading, {ColoredTextLine("RELOADING...", NamedColors::GREEN)});
-  ADD_SCREEN_WITH_COLORED_TEXT(Reonboarding, Reonboarding, {ColoredTextLine("REONBOARDING...", NamedColors::GREEN)});
+  ADD_SCREEN_WITH_COLORED_TEXT(Reonboarding, Reonboarding, {ColoredTextLine("REONBOARDING...", NamedColors::ORANGE)});
   ADD_SCREEN_WITH_COLORED_TEXT(SwitchSlotReboot, SwitchSlotReboot, {ColoredTextLine("SWITCHING SLOT...", NamedColors::ORANGE)});
 
   // TTS
@@ -346,8 +354,15 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
 
   ADD_SCREEN_WITH_COLORED_TEXT(SelfTest, Main, {ColoredTextLine("START SELF TEST?", NamedColors::GREEN)});
 
+
+  ADD_SCREEN(None, None);
+  ADD_SCREEN(Pairing, Pairing);
+  ADD_SCREEN(FAC, None);
+  ADD_SCREEN(CustomText, None);
+  ADD_SCREEN(Main, Network);
   ADD_SCREEN(SelfTestRunning, SelfTestRunning)
-  ADD_SCREEN(Network, SensorInfo);
+  ADD_SCREEN(Network, ServerInformation);
+  ADD_SCREEN(ServerInformation, SensorInfo);
   ADD_SCREEN(SensorInfo, IMUInfo);
   ADD_SCREEN(IMUInfo, MotorInfo);
   ADD_SCREEN(MotorInfo, MicInfo);
@@ -360,7 +375,8 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
   ADD_SCREEN(AlexaNotification, AlexaNotification);
   
   if (hideSpecialDebugScreens) {
-    ADD_SCREEN(MicInfo, Main); // Last screen cycles back to Main
+    ADD_SCREEN(MicInfo, BuildInfo);
+    ADD_SCREEN(BuildInfo, Main) // Last screen cycles back to Main
   } else {
     ADD_SCREEN(MicInfo, MicDirectionClock);
   }
@@ -378,9 +394,7 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
     ADD_SCREEN(Camera, BuildInfo);
   }
 
-  ADD_SCREEN(BuildInfo, ServerInformation);
-
-  ADD_SCREEN(ServerInformation, Main);
+  ADD_SCREEN(BuildInfo, Main);
 
 
   // ========== Screen Customization ========= 
@@ -1685,6 +1699,27 @@ void FaceInfoScreenManager::Update(const RobotState& state)
     case ScreenName::BuildInfo:
       DrawBuildInfo();
       break;
+    case ScreenName::ServerInformation:
+    {
+      static float lastTime = 0;
+      const float now = BaseStationTimer::getInstance()->GetCurrentTimeInSeconds();
+      if (_redrawNetwork) {
+        _redrawNetwork = false;
+        auto t1 = std::thread([](){ _hasAuthAccess  = HasAuthAccess(); });
+        auto t2 = std::thread([](){ _hasOTAAccess  = HasOTAAccess(); });
+        t1.join();
+        t2.join();
+        DrawServerInfo();
+      }
+
+      if ( !FACTORY_TEST && ((now - lastTime) > kIPCheckPeriod_sec) ) {
+        LOG_INFO("FaceInfoScreenManager.Update.CheckingConnectivity", "");
+        _context->GetMicDataSystem()->RequestConnectionStatus();
+        _testingNetwork = true;
+        lastTime = now;
+      }
+      break;
+    }
     default:
       // Other screens are either updated once when SetScreen() is called
       // or updated by their own draw functions that are called externally
@@ -1697,7 +1732,7 @@ void FaceInfoScreenManager::DrawMain()
   auto *osstate = OSState::getInstance();
 
   std::string esn = osstate->GetSerialNumberAsString();
-  if(esn.empty())
+  if (esn.empty())
   {
     esn = "NO ESN!";
   }
@@ -1835,11 +1870,32 @@ void FaceInfoScreenManager::DrawServerInfo()
     }
   }
 
+  const ColoredText checking("TESTING...", NamedColors::BLUE);
+  const ColoredText reachable("REACHABLE", NamedColors::GREEN);
+  const ColoredText unreachable("UNREACHABLE", NamedColors::RED);
+
+  auto getStatusString = [](const auto& status) {
+    switch (status) {
+      case CloudMic::ConnectionCode::Available:   { return ColoredText("CONNECTED",    NamedColors::GREEN); }
+      case CloudMic::ConnectionCode::Connectivity:{ return ColoredText("ANKI2 DOWN",   NamedColors::RED); }
+      case CloudMic::ConnectionCode::Tls:         { return ColoredText("CERT BAD",     NamedColors::RED); }
+      case CloudMic::ConnectionCode::Auth:        { return ColoredText("VC DOWN",      NamedColors::RED); }
+      case CloudMic::ConnectionCode::Bandwidth:   { return ColoredText("BANDWIDTH",    NamedColors::RED); }
+      default:                                    { return ColoredText("CHECKING...",  NamedColors::BLUE); }
+    }
+  };
+
+  const ColoredText authStatus  = _testingNetwork ? checking : _hasAuthAccess  ? reachable : unreachable;
+  const ColoredText anki2Status = _testingNetwork ? checking : getStatusString(_networkStatus);
+  const ColoredText otaStatus  = _testingNetwork ? checking : _hasOTAAccess  ? reachable : unreachable;
+
   ColoredTextLines lines = {
-                             { {"SERVER TYPE:"}, {_usesEscapePod ? "PRIVATE" : _invalidServConfig ? "INVALID" : "PUBLIC"} },
-                             { {""} },
-                             { {"ENDPOINT:"} },
-                             { {servConf} }
+                            { {"SERVER TYPE:"}, {_invalidServConfig ? "INVALID?" : _usesEscapePod ? "PRIVATE" : "PUBLIC"} },
+                            { {"SERV:"}, {servConf} },
+                            {},
+                            { {"ANKI2:"}, anki2Status },
+                            { {"AUTH:"}, authStatus },
+                            { {"OTA:"}, otaStatus }
                            };
   DrawTextOnScreen(lines);
 }
