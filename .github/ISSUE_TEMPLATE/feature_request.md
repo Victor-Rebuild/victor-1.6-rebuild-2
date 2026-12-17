@@ -4,7 +4,7 @@ about: Suggest an idea to be implemented into Rebuild (Must be within reason and
   in a anki-like way)
 title: "[FEATURE]"
 labels: enhancement
-assignees: Switch-modder
+assignees: MimoAW, Switch-modder
 type: Feature
 
 ---

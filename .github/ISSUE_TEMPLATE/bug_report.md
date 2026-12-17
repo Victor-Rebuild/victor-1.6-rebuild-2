@@ -3,7 +3,7 @@ name: Bug report
 about: Let us know about any bugs that need fixing
 title: "[BUG]"
 labels: bug
-assignees: Switch-modder
+assignees: MimoAW, Switch-modder
 type: Bug
 
 ---
