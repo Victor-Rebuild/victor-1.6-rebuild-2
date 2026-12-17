@@ -53,6 +53,21 @@ sudo chown root:docker /var/run/docker.sock
 sudo chmod 660 /var/run/docker.sock
 ```
 
+3. Source `setenv.sh`:
+```
+source setenv.sh
+```
+
+4. (OPTIONAL) Run this so you don't have to perform step 3 every time:
+```
+echo "source \"$(pwd)/setenv.sh\"" >> $HOME/.bashrc
+```
+
+5. Build:
+```
+vbuild
+```
+
 3. Run the build script:
 ```
 cd ~/victor-1.6-rebuild-2
@@ -90,12 +105,18 @@ cd victor-1.6-rebuild-2
 source setenv.sh
 ```
 
-3. (OPTIONAL) Run this so you don't have to perform step 2 every time:
+3. Disable docker:
 ```
-echo "source \"$(pwd)/setenv.sh\"" >> $HOME/.bashrc
+export NO_DOCKER=1
 ```
 
-4. Build:
+4. (OPTIONAL) Run this so you don't have to perform step 3 every time:
+```
+echo "source \"$(pwd)/setenv.sh\"" >> $HOME/.bashrc
+echo "NO_DOCKER=1" >> $HOME/.bashrc
+```
+
+5. Build:
 ```
 vbuild
 ```
@@ -145,7 +166,7 @@ cd ~/victor-1.6-rebuild-2
 - Run:
 
 ```
-./build/deploy-v.sh
+vdeploy
 ```
 </details>
 
@@ -156,6 +177,7 @@ cd ~/victor-1.6-rebuild-2
 - Run:
 
 ```
+export NO_DOCKER=1
 vdeploy
 ```
 </details>
