@@ -1,4 +1,4 @@
-name: Build and Cache Workflow
+name: Build victor on PR
 
 on:
   pull_request:
@@ -15,25 +15,17 @@ jobs:
           repository: ${{ github.event.pull_request.head.repo.full_name }}
           ref: ${{ github.event.pull_request.head.ref }}
 
-      - name: Install docker
+      - name: Install deps
         run: |
           sudo apt-get update
-          sudo apt-get install -y git wget curl openssl ninja-build gcc g++ pkg-config ccache
-        # sudo apt-get remove containerd.io
-        # sudo apt-get update
-        # sudo add-apt-repository ppa:longsleep/golang-backports
-        # sudo apt-get install -y docker.io git-lfs rsync ssh build-essential docker-buildx libtinfo5 golang-go upx
-        # sudo systemctl start docker
-        # sudo gpasswd -a $USER docker
-        # newgrp docker
-      
-      # - name: Clone anki-deps to ~/.anki
-      #   run: |
-      #     if [[ ! -d ~/.anki ]]; then
-      #       git clone https://kercre123:${{ secrets.GH_PAT }}@github.com/kercre123/anki-deps.git ~/.anki
-      #     fi
+          sudo apt-get install -y git wget curl openssl ninja-build gcc g++ pkg-config
 
-      - name: Build inside Docker
+      - name: Setup ccache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: ${{ runner.os }}-${{ matrix.build_type }}
+
+      - name: Build victor
         run: |
           cd $GITHUB_WORKSPACE
           NO_DOCKER=1 ./build/build-v.sh
