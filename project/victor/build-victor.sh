@@ -20,6 +20,27 @@ TOPLEVEL=$(cd "${SCRIPT_PATH}/../.." && pwd)
 VICOS_SDK_VERSION="$(cat "${TOPLEVEL}/project/VICOS_SDK_VERSION")"
 BUILD_TOOLS="${TOPLEVEL}/tools/build/tools"
 
+if [[ "$(uname -a)" == *"Linux"* ]]; then
+    REQUIRED_GLIBC="2.35"
+
+    if glibc_info=$(getconf GNU_LIBC_VERSION 2>/dev/null); then
+    version=${glibc_info#* }
+    elif ldd_info=$(ldd --version 2>/dev/null | head -n1); then
+    # "ldd (GNU libc) 2.xx"
+    version=$(echo "$ldd_info" | grep -oE '[0-9]+\.[0-9]+')
+    else
+    echo "Error: could not detect glibc version. Maybe you don't have all dependencies (like gcc/g++), or your OS is too old."
+    exit 1
+    fi
+
+    if [[ "$(printf '%s\n%s' "$REQUIRED_GLIBC" "$version" | sort -V | head -n1)" = "$REQUIRED_GLIBC" ]]; then
+    echo "glibc version $version is good"
+    else
+    echo "Error: glibc $version < $REQUIRED_GLIBC. Your OS is too old."
+    exit 1
+    fi
+fi
+
 function usage() {
     echo "$SCRIPT_NAME [OPTIONS]"
     echo "  -h                      print this message"
@@ -57,7 +78,6 @@ EXPORT_COMPILE_COMMANDS=0
 IGNORE_EXTERNAL_DEPENDENCIES=0
 BUILD_SHARED_LIBS=1
 DONT_ANIM=0
-# EXTERNALS_UPDATE_SKIP=0
 
 CONFIGURATION=Release
 PLATFORM=vicos
@@ -144,18 +164,27 @@ shift $(($OPTIND - 1))
 # Run everything from ${TOPLEVEL}, even if invoked from somewhere else
 cd ${TOPLEVEL}
 
-# for f in `git ls-files *.tflite`; do
-#     egrep -q TFL3 $f || usage_fix_lfs $f
-# done
-
 #
 # settings
 #
 
+if [[ ! -d EXTERNALS/victor-audio-assets ]]; then
+    echo "The EXTERNALS submodule doesn't exist."
+    echo "Please reclone with --recurse-submodules"
+    exit 1
+fi
+
 if [ -z "${CMAKE_EXE+x}" ]; then
+    echo "Attempting to install cmake"
     echo -n "CMake: "
     ${TOPLEVEL}/tools/build/tools/ankibuild/cmake.py --install-cmake $CMAKE_VERSION
     CMAKE_EXE=`${TOPLEVEL}/tools/build/tools/ankibuild/cmake.py --find-cmake $CMAKE_VERSION`
+fi
+
+if [ -z "${GO_EXE+x}" ]; then
+    echo "Attempting to install golang-go"
+    ${TOPLEVEL}/project/build-scripts/download-go.sh ${GO_VERSION}
+   GO_EXE="${HOME}/.anki/go/dist/${GO_VERSION}/go/bin/go"
 fi
 
 if [ $IGNORE_EXTERNAL_DEPENDENCIES -eq 0 ]; then
@@ -288,21 +317,7 @@ if [[ ! -f ${CMAKE_EXE} ]]; then
   exit 1
 fi
 
-# if [ -z "${GOROOT+x}" ]; then
-#    GO_EXE=`${TOPLEVEL}/tools/build/tools/ankibuild/go.py`
-#    export GOROOT=$(dirname $(dirname $GO_EXE))
-# else
-#    GO_EXE=$GOROOT/bin/go
-# fi
 export GOPATH=${TOPLEVEL}/cloud/go:${TOPLEVEL}/generated/cladgo:${TOPLEVEL}/generated/go:${TOPLEVEL}/tools/message-buffers/support/go
-
-# if [ ! -f ${GO_EXE} ]; then
-#  echo "Missing Go executable: ${GO_EXE}"
-#  echo "Fetch the required Go version by running ${TOPLEVEL}/tools/build/tools/ankibuild/go.py"
-#  exit 1
-# fi
-
-# ${TOPLEVEL}/tools/build/tools/ankibuild/go.py --check-version $GO_EXE
 
 #
 # Remove assets in build directory if requested. This will force the
@@ -317,11 +332,6 @@ if [ $RM_BUILD_ASSETS -eq 1 ]; then
         RM_VERBOSE_ARG=""
     fi
     rm -rf${RM_VERBOSE_ARG} ${BUILD_DIR}/data/assets
-fi
-
-if [ -z "${GO_EXE+x}" ]; then
-    ${TOPLEVEL}/project/build-scripts/download-go.sh ${GO_VERSION}
-    GO_EXE="${HOME}/.anki/go/dist/${GO_VERSION}/go/bin/go"
 fi
 
 #
