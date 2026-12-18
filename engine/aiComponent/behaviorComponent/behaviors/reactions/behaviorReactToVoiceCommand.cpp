@@ -15,6 +15,7 @@
 #include "audioEngine/multiplexer/audioCladMessageHelper.h"
 #include "clad/robotInterface/messageRobotToEngineTag.h"
 #include "clad/types/animationTrigger.h"
+#include "clad/types/batteryTypes.h"
 #include "coretech/common/engine/jsonTools.h"
 #include "coretech/common/engine/math/pose.h"
 #include "engine/actions/animActions.h"
@@ -32,6 +33,7 @@
 #include "engine/aiComponent/beiConditions/conditions/conditionUserIntentPending.h"
 #include "engine/audio/engineRobotAudioClient.h"
 #include "engine/components/backpackLights/engineBackpackLightComponent.h"
+#include "engine/components/battery/batteryComponent.h"
 #include "engine/components/mics/micComponent.h"
 #include "engine/components/mics/micDirectionHistory.h"
 #include "engine/components/movementComponent.h"
@@ -363,8 +365,16 @@ void BehaviorReactToVoiceCommand::GetBehaviorOperationModifiers( BehaviorOperati
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 bool BehaviorReactToVoiceCommand::WantsToBeActivatedBehavior() const
 {
-  const UserIntentComponent& uic = GetBehaviorComp<UserIntentComponent>();
-  return kRespondsToTriggerWord && uic.IsTriggerWordPending();
+  UserIntentComponent& uic = GetBehaviorComp<UserIntentComponent>();
+
+  bool isLowBattery = GetBEI().GetRobotInfo().GetBatteryLevel() == BatteryLevel::Low;
+
+  // If the battery is low then clear the trigger
+  if (isLowBattery) {
+    uic.ClearPendingTriggerWord();
+  }
+
+  return kRespondsToTriggerWord && uic.IsTriggerWordPending() && !isLowBattery;
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -

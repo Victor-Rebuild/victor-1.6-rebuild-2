@@ -559,14 +559,19 @@ void MicDataSystem::Update(BaseStationTime_t currTime_nanosec)
       // TODO:(bn) VIC-13438 this is tech debt and has caused bugs and confusion and should be cleaned up
       if (_streamingComplete)
       {
-        // our stream is complete, so clear out the current stream as long as our minimum streaming time has elapsed
-        uint32_t minStreamingDuration_ms = _context->GetShowAudioStreamStateManager()->GetMinStreamingDuration();
-        const BaseStationTime_t minStreamDuration_ns = minStreamingDuration_ms * 1000 * 1000;
-        const BaseStationTime_t minStreamEnd_ns = _streamBeginTime_ns + minStreamDuration_ns;
-        if ( ( currTime_nanosec >= minStreamEnd_ns ) || realStreamHasFinished )
-        {
-          LOG_INFO("MicDataSystem.Update.StreamingComplete.ClearJob", "Clearing streaming job now that enough time has elapsed");
+        if (_batteryLow) {
+          LOG_INFO("MicDataSystem.Update.StreamingComplete.ClearJob", "Clearing streaming job due to low battery");
           ClearCurrentStreamingJob();
+        } else {
+          // our stream is complete, so clear out the current stream as long as our minimum streaming time has elapsed
+          uint32_t minStreamingDuration_ms = _context->GetShowAudioStreamStateManager()->GetMinStreamingDuration();
+          const BaseStationTime_t minStreamDuration_ns = minStreamingDuration_ms * 1000 * 1000;
+          const BaseStationTime_t minStreamEnd_ns = _streamBeginTime_ns + minStreamDuration_ns;
+          if ( ( currTime_nanosec >= minStreamEnd_ns ) || realStreamHasFinished )
+          {
+            LOG_INFO("MicDataSystem.Update.StreamingComplete.ClearJob", "Clearing streaming job now that enough time has elapsed");
+            ClearCurrentStreamingJob();
+          }
         }
       }
     }
