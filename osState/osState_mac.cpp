@@ -515,5 +515,13 @@ bool OSState::IsAnkiDevRobot()
   return false;
 }
 
+bool OSState::IsRebuildIndev()
+{
+  if (GetRebuildIndevRelease() == "indev") {
+    return true;
+  }
+  return false;
+}
+
 } // namespace Vector
 } // namespace Anki

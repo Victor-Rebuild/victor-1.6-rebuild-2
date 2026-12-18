@@ -196,7 +196,7 @@ FaceInfoScreenManager::FaceInfoScreenManager()
 , _wheelMovingBackwardsCount(0)
 , _liftTriggerReady(false)
 , _headTriggerReady(false)
-, _debugInfoScreensUnlocked(true)
+, _debugInfoScreensUnlocked(false)
 , _currScreen(nullptr)
 , _webService(nullptr)
 {
@@ -243,14 +243,8 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
   #define ADD_MENU_ITEM(screen, itemText, gotoScreen) \
     GetScreen(ScreenName::screen)->AppendMenuItem(itemText, ScreenName::gotoScreen);
 
-  #define ADD_COLORED_MENU_ITEM(screen, itemText, gotoScreen, color) \
-    GetScreen(ScreenName::screen)->AppendMenuItem(itemText, ScreenName::gotoScreen, color);
-
   #define ADD_MENU_ITEM_WITH_ACTION(screen, itemText, action) \
     GetScreen(ScreenName::screen)->AppendMenuItem(itemText, action);
-
-  #define ADD_COLORED_MENU_ITEM_WITH_ACTION(screen, itemText, action) \
-    GetScreen(ScreenName::screen)->AppendMenuItem(itemText, action, color);
 
   #define SET_TIMEOUT(screen, timeout_sec, timeoutScreen) \
     GetScreen(ScreenName::screen)->SetTimeout(timeout_sec, ScreenName::timeoutScreen);
@@ -285,7 +279,7 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
   // Screens we don't want users to have access to
   // * Microphone visualization
   // * Camera
-  const bool hideSpecialDebugScreens = (FACTORY_TEST && Factory::GetEMR()->fields.PLAYPEN_PASSED_FLAG) || !ANKI_DEV_CHEATS;  // TODO: Use this line in master
+  const bool hideSpecialDebugScreens = (FACTORY_TEST && Factory::GetEMR()->fields.PLAYPEN_PASSED_FLAG) || !ANKI_DEV_CHEATS;
 
   // Start rebuild custom screens
 
@@ -435,11 +429,9 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
   SET_ENTER_ACTION(FAC, facEnterFcn);
   DISABLE_TIMEOUT(FAC);
 
-
   // === Pairing screen ===
   // Never timeout. Let switchboard handle timeouts.
   DISABLE_TIMEOUT(Pairing);
-
 
   // === Custom screen ===
   // Give the customText screen an exit action of resetting its timeout back to default, 
@@ -549,7 +541,9 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
 
   // === Screen 2 ===
   ADD_MENU_ITEM(ConfigurationSubmenu2, exitText, Main);
+#ifndef STANDALONE_SIM
   ADD_MENU_ITEM(ConfigurationSubmenu2, _using30fps() ? "TOGGLE 60 FPS" : "TOGGLE 30 FPS", Toggle30fps);
+#endif
   ADD_MENU_ITEM(ConfigurationSubmenu2, "SLEEP SETTINGS", SleepSettings);
 #ifndef STANDALONE_SIM
   ADD_MENU_ITEM(ConfigurationSubmenu2, "UPDATE SETTINGS", AutoUpdates);
@@ -661,7 +655,6 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
   ADD_MENU_ITEM_WITH_ACTION(SetFrequency, "REGULAR", confirmSetSpeedReg);
   ADD_MENU_ITEM_WITH_ACTION(SetFrequency, "BALANCED", confirmSetSpeedBal);
   ADD_MENU_ITEM_WITH_ACTION(SetFrequency, "PERFORMANCE", confirmSetSpeedPerf);
-#endif
 
   // === Enable/disable 30 fps ===
   FaceInfoScreen::MenuItemAction confirmToggle30fps = [] {
@@ -679,7 +672,6 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
   ADD_MENU_ITEM(Toggle30fps, backText, ConfigurationSubmenu2);
   ADD_MENU_ITEM_WITH_ACTION(Toggle30fps, confirmText, confirmToggle30fps);
 
-#ifndef STANDALONE_SIM
   // === Update Settings ===
   FaceInfoScreen::MenuItemAction confirmAutoUpdates = [] {
     LOG_INFO("FaceInfoScreenManager.AutoUpdates.Confirmed", "");
@@ -973,7 +965,7 @@ void FaceInfoScreenManager::SetShouldDrawFAC(bool draw)
   //   }
   //   else
   //   {
-  //     SetScreen(ScreenName::None);
+      SetScreen(ScreenName::None);
   //   }
   // }
 }
@@ -1634,7 +1626,7 @@ void FaceInfoScreenManager::ProcessMenuNavigation(const RobotState& state)
 
   // Process head motion for going from Main screen to "hidden" debug info screens
   if (currScreenName == ScreenName::Main) {
-
+    auto *osstate = OSState::getInstance();
     // Update min/max head angles and the current range observed
     const auto headAngle = state.headAngle;
     if (headAngle > _headHighestAngle_rad) {
@@ -1647,8 +1639,8 @@ void FaceInfoScreenManager::ProcessMenuNavigation(const RobotState& state)
 
     if (!_headTriggerReady && (headRange_rad > kMenuHeadRange_rad)) {
       _headTriggerReady = true;
-    } else if (_headTriggerReady && 
-               (Util::Abs(headAngle - _headLowestAngle_rad) < kMenuAngularTriggerThresh_rad)) {
+    } else if ((_headTriggerReady &&
+               (Util::Abs(headAngle - _headLowestAngle_rad) < kMenuAngularTriggerThresh_rad)) || osstate->IsRebuildIndev()) {
       // Menu item confirmed. Go to first debug info screen
       _headTriggerReady = false;
       _debugInfoScreensUnlocked = true;
@@ -2537,12 +2529,7 @@ void FaceInfoScreenManager::EnableMirrorModeScreen(bool enable)
 void FaceInfoScreenManager::DrawScratch()
 {
 
-  if (ScreenNeedsVerticalMenu(GetCurrScreenName()))
-  {
-    _currScreen->DrawMenuVertical(*_scratchDrawingImg);
-  } else {
-    _currScreen->DrawMenu(*_scratchDrawingImg);
-  }
+  _currScreen->DrawMenu(*_scratchDrawingImg, ScreenNeedsVerticalMenu(GetCurrScreenName()));
 
   // Draw white pixel in top-right corner of main customer support screen
   // to indicate that debug screens are unlocked

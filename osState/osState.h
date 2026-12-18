@@ -214,6 +214,9 @@ public:
   // True if this is a disclaimer bot for internal Anki Dev use
   bool IsAnkiDevRobot();
 
+  // Is base indev or release? True=indev, false=release
+  bool IsRebuildIndev();
+
 protected:
    // Return true if robot has a valid EMR.
    // This function is "off limits" to normal robot services

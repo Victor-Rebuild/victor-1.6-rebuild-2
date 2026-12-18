@@ -1017,5 +1017,17 @@ bool OSState::IsAnkiDevRobot()
   return _isAnkiDevRobot;
 }
 
+bool OSState::IsRebuildIndev()
+{
+#ifndef STANDALONE_SIM
+  if (GetRebuildIndevRelease() == "indev") {
+    return true;
+  }
+  return false;
+#else
+  return true;
+#endif
+}
+
 } // namespace Vector
 } // namespace Anki

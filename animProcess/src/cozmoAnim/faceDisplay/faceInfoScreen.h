@@ -86,7 +86,7 @@ public:
   void MoveMenuCursorDown();
   
   // Draws the menu items and cursor onto the given image
-  void DrawMenu(Vision::ImageRGB565& img) const;
+  void DrawMenu(Vision::ImageRGB565& img, bool forceVertical = false) const;
   void DrawMenuVertical(Vision::ImageRGB565& img) const; // Stacked Menu
   void DrawMenuHorizontal(Vision::ImageRGB565& img) const; // Menu in same row
   

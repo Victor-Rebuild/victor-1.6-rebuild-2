@@ -193,9 +193,9 @@ void FaceInfoScreen::DrawMenuHorizontal(Vision::ImageRGB565& img) const
   }
 }
 
-void FaceInfoScreen::DrawMenu(Vision::ImageRGB565& img) const 
+void FaceInfoScreen::DrawMenu(Vision::ImageRGB565& img, bool forceVertical) const
 {
-  if (IsXray()) {
+  if (IsXray() && !forceVertical) {
     DrawMenuHorizontal(img);
   } else {
     DrawMenuVertical(img);
