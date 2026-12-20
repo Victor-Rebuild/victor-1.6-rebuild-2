@@ -520,7 +520,7 @@ void FaceInfoScreenManager::Init(Anim::AnimContext* context, Anim::AnimationStre
   // === Reonboard screen ===
   FaceInfoScreen::MenuItemAction confirmReonboard = [] {
     LOG_INFO("FaceInfoScreenManager.Reonboard.Confirmed", "");
-    (void)system("cd /data/data/com.anki.victor/persistent && rm -f onboarding/onboardingState.json token/token.jwt ../../server_config.json");
+    (void)system("cd /data/data/com.anki.victor/persistent && rm -f onboarding/onboardingState.json token/token.jwt ../../server_config.json ../../../vic-gateway/*");
     (void)system("curl 'http://localhost:8080/api/extra/restartvic' &");
     return ScreenName::Reonboarding;
   };
