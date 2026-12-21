@@ -241,13 +241,19 @@ void BehaviorTakeAPhotoCoordinator::CaptureCurrentImage()
     return robot.GetPhotographyManager().WasPhotoTaken(photoHandle);
   };
   
-  CompoundActionSequential* action = new CompoundActionSequential({
-    new TriggerAnimationAction(AnimationTrigger::TakeAPictureCapture),
-    new WaitForLambdaAction(waitLambda, kTakingPhotoTimeout_sec),
-  });
-  
-  GetBEI().GetBackpackLightComponent().SetBackpackAnimation(BackpackAnimationTrigger::Petting);
-  DelegateIfInControl(action, [this, photoHandle](ActionResult result) {
+  CompoundActionSequential* compoundAction = new CompoundActionSequential();
+
+  CompoundActionParallel* photoCaptureAction = new CompoundActionParallel();
+  photoCaptureAction->AddAction(new TriggerAnimationAction(AnimationTrigger::TakeAPictureCapture));
+  photoCaptureAction->AddAction(new WaitForLambdaAction([this](Robot& robot) {
+                                  GetBEI().GetBackpackLightComponent().SetBackpackAnimation(BackpackAnimationTrigger::Petting);
+                                  return true;
+                                }));
+
+  compoundAction->AddAction(photoCaptureAction);
+  compoundAction->AddAction(new WaitForLambdaAction(waitLambda, kTakingPhotoTimeout_sec));
+
+  DelegateIfInControl(compoundAction, [this, photoHandle](ActionResult result) {
     GetBEI().GetBackpackLightComponent().ClearAllBackpackLightConfigs();
     if(ActionResult::SUCCESS == result) {
       PRINT_CH_INFO("Behaviors", "BehaviorTakeAPhotoCoordinator.CaptureCurrentImage.PhotoWasTaken",
