@@ -56,6 +56,8 @@ private:
 
   void AnimateDirection( uint8_t direction );
 
+  void PlayGameOver();
+
   struct InstanceConfig {
     std::shared_ptr<BehaviorTextToSpeechLoop>          ttsBehavior;
   };

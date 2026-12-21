@@ -42,8 +42,8 @@ using AMD_GE_GE = AudioMetaData::GameEvent::GenericEvent;
 using AMD_GOT = AudioMetaData::GameObjectType;
 
 namespace {
-  unsigned int kTicksPerGameUpdate = 1;
-  unsigned int kScalingFactor = 4; // must be power of 2
+  const unsigned int kTicksPerGameUpdate = 1;
+  const unsigned int kScalingFactor = IsXray() ? 4 : 6; // must be power of 2
   const char * kVictorScore = "BehaviorSnakeGame.VictorScore";
 }
 
@@ -161,12 +161,7 @@ void BehaviorSnakeGame::BehaviorUpdate()
       _dVars.lost = true;
       CancelDelegates(false);
       // lost. play an animation and end
-      CompoundActionSequential *newAction = new CompoundActionSequential();
-      newAction->AddAction(new TriggerLiftSafeAnimationAction(AnimationTrigger::BlackJack_Swipe), true);
-      newAction->AddAction(new TriggerLiftSafeAnimationAction(AnimationTrigger::Feedback_ShutUp), true);
-      DelegateIfInControl(newAction, [this](ActionResult result) {
-        CancelSelf();
-      });
+      PlayGameOver();
       return;
     }
 
@@ -181,13 +176,14 @@ void BehaviorSnakeGame::BehaviorUpdate()
     // clear face
     image = Vision::Image( FACE_DISPLAY_HEIGHT, FACE_DISPLAY_WIDTH, NamedColors::BLACK );
 
+    // Play sound when score goes up
+    if (_dVars.game->GetScore() != _dVars.points) {
+      _dVars.points = _dVars.game->GetScore();
+      GetBEI().GetRobotAudioClient().PostEvent(AMD_GE_GE::Play__Robot_Vic_Sfx__Blackjack_Deal, AMD_GOT::Behavior);
+    }
+
     // draw face
     DrawGame( image );
-
-    // if (_dVars.prevPoints != _dVars.points) {
-    //   _dVars.prevPoints = _dVars.points;
-    //   LOG_WARNING("BehaviorSnakeGame", "Current points %i", _dVars.points);
-    // }
 
     GetBEI().GetAnimationComponent().DisplayFaceImage( image, 0.0f, true );
   }
@@ -247,11 +243,6 @@ void BehaviorSnakeGame::DrawGame( Vision::Image& image ) const
       } else if( game.GetFood().x == snakeI && game.GetFood().y == snakeJ ) {
         setImg(i,j, 255);
       }
-      if (game.GetScore() != _dVars.points) {
-        auto& dVars = const_cast<DynamicVariables&>(_dVars);
-        dVars.points = game.GetScore();
-        GetBEI().GetRobotAudioClient().PostEvent(AMD_GE_GE::Play__Robot_Vic_Sfx__Blackjack_Deal, AMD_GOT::Behavior);
-      }
     }
   }
 }
@@ -277,13 +268,31 @@ void BehaviorSnakeGame::AnimateDirection( uint8_t directionInt )
   } else {
     IAction* liftAction;
     if( direction == SnakeGame::Direction::DOWN ) {
-      liftAction = new MoveLiftToHeightAction(MoveLiftToHeightAction::Preset::JUST_ABOVE_PROX); // not working
+      liftAction = new MoveLiftToHeightAction(MoveLiftToHeightAction::Preset::JUST_ABOVE_PROX);
     } else {
       liftAction = new MoveLiftToHeightAction(MoveLiftToHeightAction::Preset::LOW_DOCK);
     }
     CancelDelegates();
     DelegateIfInControl(liftAction);
   }
+}
+
+void BehaviorSnakeGame::PlayGameOver()
+{
+  CompoundActionSequential *newAction = new CompoundActionSequential();
+  newAction->AddAction(new TriggerLiftSafeAnimationAction(AnimationTrigger::BlackJack_Swipe), true);
+  if (_dVars.points >= 20) {
+    newAction->AddAction(new TriggerLiftSafeAnimationAction(AnimationTrigger::Feedback_ILoveYou), true);
+  } else if (_dVars.points >= 10) {
+    newAction->AddAction(new TriggerLiftSafeAnimationAction(AnimationTrigger::Feedback_GoodRobot), true);
+  } else if (_dVars.points >= 5) {
+    newAction->AddAction(new TriggerLiftSafeAnimationAction(AnimationTrigger::Feedback_BeQuiet), true);
+  } else {
+    newAction->AddAction(new TriggerLiftSafeAnimationAction(AnimationTrigger::Feedback_ShutUp), true);
+  }
+  DelegateIfInControl(newAction, [this](ActionResult result) {
+    CancelSelf();
+  });
 }
 
 }
