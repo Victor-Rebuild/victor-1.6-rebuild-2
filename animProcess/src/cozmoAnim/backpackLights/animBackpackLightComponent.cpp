@@ -91,7 +91,7 @@ void BackpackLightComponent::UpdateCriticalBackpackLightConfig(bool isCloudStrea
  
   // Check which, if any, backpack lights should be displayed
   // Streaming, Low Battery, Offline, Charging, or Nothing
-  BackpackAnimationTrigger trigger = BackpackAnimationTrigger::Off;
+  BackpackAnimationTrigger trigger = BackpackAnimationTrigger::Overheated;
 
   // If we are currently streaming to the cloud
   if(isCloudStreamOpen)
