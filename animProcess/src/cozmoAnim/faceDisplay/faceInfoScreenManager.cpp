@@ -122,8 +122,7 @@ bool checkAutoUpdatesOn() {
 }
 
 bool namedRobot() {
-  if (Util::FileUtils::FileExists("/data/data/customBotName") ||
-      Util::FileUtils::FileExists("/data/data/rebuild/customBotName"))
+  if (Util::FileUtils::FileExists("/data/data/rebuild/customBotName"))
   {
     return true;
   } else {
@@ -1760,10 +1759,9 @@ void FaceInfoScreenManager::DrawMain()
 
   std::string botname = "Vector";
   if (namedRobot()) {
-    if (Util::FileUtils::FileExists("/data/data/customBotName")) {
-      botname = Util::FileUtils::ReadFile("/data/data/customBotName");
-    } else if (Util::FileUtils::FileExists("/data/data/rebuild/customBotName")) {
-      botname = Util::FileUtils::ReadFile("/data/data/rebuild/customBotName");
+    botname = Util::FileUtils::ReadFile("/data/data/rebuild/customBotName");
+    if (botname.empty()) {
+      botname = "Vector";
     }
   }
 

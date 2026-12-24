@@ -93,11 +93,10 @@ void BehaviorRespondToNameAndPronouns::RespondToName()
 {
   UserIntentComponent& uic = GetBehaviorComp<UserIntentComponent>();
   UserIntentPtr intentDataSet = uic.GetUserIntentIfActive(USER_INTENT(name_victor_setname));
-  UserIntentPtr intentDataSay = uic.GetUserIntentIfActive(USER_INTENT(name_victor_sayname));
 
   if (intentDataSet) {
     _isSetNameVc = true;
-  } else if (intentDataSay) {
+  } else {
     _isSetNameVc = false;
   }
 
@@ -109,8 +108,6 @@ void BehaviorRespondToNameAndPronouns::RespondToName()
   } else {
     if (Util::FileUtils::FileExists("/data/data/rebuild/customBotName")) {
       _name = Util::FileUtils::ReadFile("/data/data/rebuild/customBotName");
-    } else if (Util::FileUtils::FileExists("/data/data/customBotName")) {
-      _name = Util::FileUtils::ReadFile("/data/data/customBotName");
     }
   }
 
@@ -156,11 +153,10 @@ void BehaviorRespondToNameAndPronouns::RespondToPronouns()
 {
   UserIntentComponent& uic = GetBehaviorComp<UserIntentComponent>();
   UserIntentPtr intentDataSet = uic.GetUserIntentIfActive(USER_INTENT(name_victor_setpronouns));
-  UserIntentPtr intentDataSay = uic.GetUserIntentIfActive(USER_INTENT(name_victor_saypronouns));
 
   if (intentDataSet) {
     _isSetPronounVc = true;
-  } else if (intentDataSay) {
+  } else {
     _isSetPronounVc = false;
   }
 
