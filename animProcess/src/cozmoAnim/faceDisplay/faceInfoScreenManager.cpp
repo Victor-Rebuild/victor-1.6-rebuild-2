@@ -1803,7 +1803,9 @@ void FaceInfoScreenManager::DrawNetwork()
 {
   auto osstate = OSState::getInstance();
   const std::string ble      = "BLE ID: " + osstate->GetRobotName();
+#ifndef STANDALONE_SIM
   const std::string mac      = "MAC: "  + osstate->GetMACAddress();
+#endif
   const std::string ssid     = "SSID: " + osstate->GetSSID(true);
 
   std::string ip             = osstate->GetIPAddress();
@@ -1836,7 +1838,9 @@ void FaceInfoScreenManager::DrawNetwork()
 #endif
 
   ColoredTextLines lines = { {ble},
+#ifndef STANDALONE_SIM
                              {mac},
+#endif
                              {ssid},
 #if FACTORY_TEST
                              {"IP: " + ip},
