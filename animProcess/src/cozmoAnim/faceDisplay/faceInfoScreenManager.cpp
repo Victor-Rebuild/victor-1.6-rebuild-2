@@ -74,7 +74,7 @@
 // ------ I TAKE NO CREDIT, THIS BRANCH SCREEN IS FROM WIREOS ------
 // CHANGE THIS TO BE YOUR PROJECT'S NAME AND BRANCH
 const std::string OSProject = "1.6-rebuild";
-const std::string Creator = "Rebuilt by Emily";
+const std::string Creator = "Rebuilt with <3 by Emily";
 const std::string CreatorWebsite = "https://anki2.ca/";
 
 // Log options
@@ -2007,7 +2007,16 @@ void FaceInfoScreenManager::DrawBuildInfo() {
   const std::string sha = "SHA: " + osstate->GetBuildSha();
   const std::string creator = Creator;
   const std::string creatorWebsite = CreatorWebsite;
-  DrawTextOnScreen({osProject, isDeployed() ? branch : indevOrRelease, osVer, sha, creator, creatorWebsite});
+
+  ColoredTextLines lines = {{ {osProject} },
+                            { {isDeployed() ? branch : indevOrRelease, osstate->IsRebuildIndev() ? NamedColors::ORANGE : NamedColors::GREEN} },
+                            { osVer },
+                            { sha },
+                            { {creator, NamedColors::PINK} },
+                            { creatorWebsite }
+                          };
+
+  DrawTextOnScreen(lines);
 }
 
 void FaceInfoScreenManager::DrawIMUInfo(const RobotState& state)
