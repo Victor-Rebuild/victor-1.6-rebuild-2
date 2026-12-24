@@ -196,7 +196,7 @@ void BehaviorSnakeGame::SayScore()
   const auto & localeComponent = GetBEI().GetRobotInfo().GetLocaleComponent();
   static const UserIntentTag victorScoreIntent = USER_INTENT(snake_victor_score);
   uic.DropUserIntent(victorScoreIntent);
-  _iConfig.ttsBehavior->SetTextToSay(localeComponent.GetString(kVictorScore, std::to_string(RebuildToggles::GetInt("snakeHighScoreVector"))));
+  _iConfig.ttsBehavior->SetTextToSay(localeComponent.GetString(kVictorScore, std::to_string(RebuildToggles::GetInt("snakeHighScoreVector", true))));
   DelegateIfInControl(_iConfig.ttsBehavior.get(), [this](){CancelSelf();});
 }
 
