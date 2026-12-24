@@ -337,16 +337,13 @@ void BehaviorRockPaperScissors::TransitionToPlayAgain()
 {
   UserIntentComponent& uic = GetBehaviorComp<UserIntentComponent>();
 
-  if (uic.IsUserIntentPending(playAgainIntent)) {
+  if (uic.IsUserIntentPending(playAgainIntent) || uic.IsUserIntentPending(affirmativeIntent)) {
     uic.DropUserIntent(playAgainIntent);
-    OnBehaviorActivated();
-  } else if (uic.IsUserIntentPending(affirmativeIntent)) {
     uic.DropUserIntent(affirmativeIntent);
     OnBehaviorActivated();
   } else {
-    if (uic.IsUserIntentPending(negativeIntent)) {
+    if (uic.IsUserIntentPending(negativeIntent) || uic.IsUserIntentPending(silenceIntent)) {
       uic.DropUserIntent(negativeIntent);
-    } else if(uic.IsUserIntentPending(silenceIntent)) {
       uic.DropUserIntent(silenceIntent);
     }
     DelegateIfInControl(new TriggerAnimationAction(AnimationTrigger::BlackJack_Quit), [this](){CancelSelf();});
