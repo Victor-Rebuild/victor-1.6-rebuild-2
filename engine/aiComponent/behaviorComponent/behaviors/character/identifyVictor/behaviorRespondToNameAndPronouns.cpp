@@ -165,8 +165,6 @@ void BehaviorRespondToNameAndPronouns::RespondToPronouns()
 
   if (Util::FileUtils::FileExists("/data/data/rebuild/customBotPronouns")) {
     _name = Util::FileUtils::ReadFile("/data/data/rebuild/customBotPronouns");
-  } else if (Util::FileUtils::FileExists("/data/data/customBotPronouns")) {
-    _name = Util::FileUtils::ReadFile("/data/data/customBotPronouns");
   } else {
     _name = "he/him";
   }
