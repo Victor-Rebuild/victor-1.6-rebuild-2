@@ -264,4 +264,10 @@ vclean
 ```
 </details>
 
+## Donate
+
+I have donations now, but do note by donating to me, 25% of whatever is donated will go to Wire, he's the reason the Vector community is what it is right now.
+
+[![Buy Me A Coffee](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://buymeacoffee.com/emsw)
+
 <small><sub><sup>DDL, if you're reading this, sosumi.</sup></sub></small>
